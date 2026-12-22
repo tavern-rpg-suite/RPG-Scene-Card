@@ -115,10 +115,17 @@ export function placeLabel(c) {
     return [c.name, c.admin && c.admin !== c.name ? c.admin : '', c.country].filter(Boolean).join(', ');
 }
 
+function validCoords(place) {
+    if (!place || typeof place !== 'object') return false;
+    return Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lon));
+}
+
 /** Current conditions at a point. */
 export async function fetchWeather(place, units) {
+    if (!validCoords(place)) throw new Error('Invalid coordinates');
+    const lat = Number(place.lat), lon = Number(place.lon);
     const imp = units === 'imperial';
-    const url = `${WX_URL}?latitude=${place.lat}&longitude=${place.lon}`
+    const url = `${WX_URL}?latitude=${lat}&longitude=${lon}`
         + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day'
         + `&wind_speed_unit=${imp ? 'mph' : 'ms'}&temperature_unit=${imp ? 'fahrenheit' : 'celsius'}&timezone=auto`;
     const data = await getJson(url);
@@ -138,8 +145,10 @@ export async function fetchWeather(place, units) {
    can show the weather as it really was when that message was written. */
 function ymdUTC(ms) { return new Date(ms).toISOString().slice(0, 10); }
 const pastCache = new Map();     // "lat,lon,units,YYYY-MM-DDTHH" → weather
+const PAST_CACHE_MAX = 200;
 export async function getWeatherAt(place, units, ts) {
-    if (!place || !Number.isFinite(ts)) return null;
+    if (!validCoords(place) || !Number.isFinite(ts)) return null;
+    const lat = Number(place.lat), lon = Number(place.lon);
     const age = Date.now() - ts;
     if (age < 60 * 60 * 1000) return getWeather(place, units);          // that is "now"
     if (age > 90 * 86400 * 1000) return null;                           // beyond what the service keeps
@@ -147,7 +156,7 @@ export async function getWeatherAt(place, units, ts) {
     if (pastCache.has(hourKey)) return pastCache.get(hourKey);
     const imp = units === 'imperial';
     const day = ymdUTC(ts);
-    const url = `${WX_URL}?latitude=${place.lat}&longitude=${place.lon}`
+    const url = `${WX_URL}?latitude=${lat}&longitude=${lon}`
         + '&hourly=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day'
         + `&start_date=${day}&end_date=${day}&timezone=GMT&timeformat=unixtime`
         + `&wind_speed_unit=${imp ? 'mph' : 'ms'}&temperature_unit=${imp ? 'fahrenheit' : 'celsius'}`;
@@ -166,6 +175,10 @@ export async function getWeatherAt(place, units, ts) {
             wind: Number(h.wind_speed_10m[best]), at: times[best] * 1000, past: true,
         };
         if (!Number.isFinite(w.code)) return null;
+        if (pastCache.size >= PAST_CACHE_MAX) {
+            const oldest = pastCache.keys().next().value;
+            if (oldest !== undefined) pastCache.delete(oldest);
+        }
         pastCache.set(hourKey, w);
         return w;
     } catch (e) {
@@ -178,11 +191,14 @@ export async function getWeatherAt(place, units, ts) {
 let cache = null;          // { key, w, at }
 let inflight = null;
 
-function cacheKey(place, units) { return place ? `${place.lat.toFixed(3)},${place.lon.toFixed(3)},${units}` : ''; }
+function cacheKey(place, units) {
+    if (!validCoords(place)) return '';
+    return `${Number(place.lat).toFixed(3)},${Number(place.lon).toFixed(3)},${units}`;
+}
 
 /** Weather for the chosen place, fresh enough, or the last good one if the network fails. */
 export async function getWeather(place, units, force) {
-    if (!place) return null;
+    if (!validCoords(place)) return null;
     const key = cacheKey(place, units);
     if (!force && cache && cache.key === key && Date.now() - cache.at < TTL_MS) return cache.w;
     if (inflight && inflight.key === key) return inflight.p;
@@ -195,14 +211,14 @@ export async function getWeather(place, units, force) {
             console.warn('[RPG Scene Card] weather request failed', e);
             // Better an hour-old sky than none; older than 3 h is no longer "now".
             return (cache && cache.key === key && Date.now() - cache.at < 3 * 3600 * 1000) ? cache.w : null;
-        } finally { inflight = null; }
+        } finally { if (inflight && inflight.p === p) inflight = null; }
     })();
     inflight = { key, p };
     return p;
 }
 /** Whatever is cached, without touching the network. */
 export function cachedWeather(place, units) {
-    if (!place || !cache || cache.key !== cacheKey(place, units)) return null;
+    if (!validCoords(place) || !cache || cache.key !== cacheKey(place, units)) return null;
     return Date.now() - cache.at < 3 * 3600 * 1000 ? cache.w : null;
 }
 export function _resetWeatherCache() { cache = null; inflight = null; pastCache.clear(); }

@@ -134,8 +134,9 @@ export function nextDay(date) {
             const ny = num[5] && num[5].length === 2 ? pad(d.getUTCFullYear() % 100, num[5]) : String(d.getUTCFullYear());
             const by = iso ? `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1, num[8])}-${pad(d.getUTCDate(), num[9])}`
                 : `${pad(d.getUTCDate(), num[2])}${num[3]}${pad(d.getUTCMonth() + 1, num[4])}${num[3]}${ny}`;
-            s = replaceAt(s, at, old.length, by);
-            if (wd) s = replaceAt(s, wd.index, wd.text.length, sameCase(wd.list[(wd.idx + 1) % 7], wd.text));
+            const edits = [[at, old.length, by]];
+            if (wd) edits.push([wd.index, wd.text.length, sameCase(wd.list[(wd.idx + 1) % 7], wd.text)]);
+            edits.sort((x, y) => y[0] - x[0]).forEach(([pos, len, val]) => { s = replaceAt(s, pos, len, val); });
             return s;
         }
     }

@@ -50,12 +50,23 @@ const THEMES = [
 const INDOOR_RX = /(room|indoor|inside|hall|office|kitchen|bedroom|bathroom|car|carriage|cabin|apartment|basement|attic|комнат|внутри|зал|кабинет|кухн|спальн|ванн|машин|карет|салон|квартир|подвал|чердак|купе)/i;
 
 function phaseFromTime(time) {
-    const m = String(time || '').match(/(\d{1,2}):(\d{2})/);
-    if (!m) return null;
-    const h = parseInt(m[1], 10);
-    if (h >= 5 && h < 9) return 'dawn';
-    if (h >= 9 && h < 17) return 'day';
-    if (h >= 17 && h < 21) return 'dusk';
+    const s = String(time || '');
+    const re = /(\d{1,2}):(\d{2})(?:\s*([ap])\.?\s*m\.?)?/gi;
+    let m;
+    let lastHour = null;
+    while ((m = re.exec(s)) !== null) {
+        let h = parseInt(m[1], 10);
+        const min = parseInt(m[2], 10);
+        if (h > 24 || min > 59) continue;
+        const ap = m[3] && m[3].toLowerCase();
+        if (ap === 'p' && h < 12) h += 12;
+        if (ap === 'a' && h === 12) h = 0;
+        lastHour = h % 24;
+    }
+    if (lastHour === null) return null;
+    if (lastHour >= 5 && lastHour < 9) return 'dawn';
+    if (lastHour >= 9 && lastHour < 17) return 'day';
+    if (lastHour >= 17 && lastHour < 21) return 'dusk';
     return 'night';
 }
 
@@ -182,8 +193,10 @@ function ensureStyle() {
 .rsc-wx-glass { opacity: 0; transition: opacity 1.6s ease; }
 .rsc-wx-glass.on { opacity: 1; }
 
+#${LAYER_ID}.rsc-wx-paused, #${LAYER_ID}.rsc-wx-paused * { animation-play-state: paused !important; }
+
 @media (prefers-reduced-motion: reduce) {
-    #${LAYER_ID} b, #${LAYER_ID} s, .rsc-wx-fog, .rsc-wx-flash.fire { animation: none !important; }
+    #${LAYER_ID} b, #${LAYER_ID} s, .rsc-wx-fog, .rsc-wx-flash.fire, .rsc-wx-light i, .rsc-wx-light u, .rsc-wx-light em { animation: none !important; }
 }
 `;
     document.head.appendChild(st);
@@ -206,7 +219,7 @@ function ensureLayer() {
         // A hidden tab pays nothing either way, but pausing keeps laptops cool.
         document.addEventListener('visibilitychange', () => {
             const l = document.getElementById(LAYER_ID);
-            if (l) l.style.animationPlayState = document.hidden ? 'paused' : '';
+            if (l) l.classList.toggle('rsc-wx-paused', !!document.hidden);
         });
     }
     return el;
@@ -413,9 +426,11 @@ function scheduleLightning(state, opts) {
     const flash = el.querySelector('.rsc-wx-flash');
     const again = () => {
         flashTimer = setTimeout(() => {
-            flash.classList.remove('fire');
-            void flash.offsetWidth;
-            flash.classList.add('fire');
+            if (!document.hidden) {
+                flash.classList.remove('fire');
+                void flash.offsetWidth;
+                flash.classList.add('fire');
+            }
             again();
         }, rnd(7000, 20000));
     };
@@ -456,5 +471,7 @@ export function clearWeather() {
         el.querySelector('.rsc-wx-far').innerHTML = '';
         el.querySelector('.rsc-wx-near').innerHTML = '';
         el.querySelector('.rsc-wx-light').innerHTML = '';
+        el.querySelector('.rsc-wx-fog')?.classList.remove('on');
+        el.querySelector('.rsc-wx-glass')?.classList.remove('on');
     }
 }

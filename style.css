@@ -158,3 +158,10 @@
 .rpg-infobox-settings .tsx-subframe > .inline-drawer-header .inline-drawer-icon { font-size: 1em; opacity: .65; }
 .rpg-infobox-settings .tsx-subframe > .inline-drawer-content { padding: 0 10px 10px; }
 .rpg-infobox-settings .tsx-subframe .tsx-frame { background: rgba(0, 0, 0, .08); }
+
+@media (prefers-reduced-motion: reduce) {
+    .mes .rpgib-box,
+    .rpgib-regenbtn.rpgib-spinning i {
+        animation: none !important;
+    }
+}

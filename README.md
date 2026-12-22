@@ -1,12 +1,12 @@
 # RPG Scene Card
 
 <p>
-<img width="2720" height="1530" alt="Gemini_Generated_Image_7363b770f9c49249 (2)" src="https://github.com/user-attachments/assets/99945445-e8c1-44d6-adb6-5e484034e20d" />
+<img width="1672" height="941" alt="0cdd09ca-e799-4a05-bb40-695a7211c79a (1)" src="https://github.com/user-attachments/assets/cb31d7a8-bc83-4985-b82d-c03b8a8157f1" />
 </p>
 
-A compact **scene card** rendered at the **top of every character message** — the in-world date & weather, the time span of the scene, where you are, one fitting recollection, and the NPCs present — written by a **secondary model** kept separate from your main roleplay model, so it never eats into your story context.
+A compact **scene card** rendered at the **top of every character message** — the in-world date & weather, the time span of the scene, where you are, and the NPCs present — written by a **secondary model** kept separate from your main roleplay model, so it never eats into your story context.
 
-**Version 1.5.5** 
+**Version 1.5.6** 
 
 ---
 
@@ -18,15 +18,17 @@ A compact **scene card** rendered at the **top of every character message** — 
 
 - 🗞️ **At-a-glance scene header** on each reply, in a clean paper style.
 - 🧠 **Secondary model** — its own OpenAI-compatible URL / key / model / temperature, independent of your main model.
-- 🎚️ **Toggle every field**: 🗓️ date & weather · ⏳ time (start → end) · 📍 location · 👥 present characters · ⭐ level.
+- 🎚️ **Toggle every field**: 🗓️ date & weather · ⏳ time (start → end) · 📍 location · 👥 present characters.
 - 👤 **Character read-outs** — each present NPC gets an emoji, name, a short visible physical state and one behaviour cue (never you, the player).
-- ⏳ **Continuity guard** — keeps the date, weather and location steady from message to message; normally only the time nudges forward, unless the scene clearly changes day, place or weather. No random new years or teleports.
-- 💉 **Optional injection** into your main model at an adjustable depth, so the story stays anchored to the same time and place.
-- ✏️ **Fully editable prompt** with a reset button, and **inline-editable** fields on each box.
-- 🧩 **Custom fields** — add your own lines to the card (emoji, label, a hint for the model). Two examples come built in: 🌍 *The Living World* — one slow-burning event in the wider world — and ⭐ *Level*.
+- ⏳ **Continuity guard & midnight rollover** — keeps the date, weather and location steady from message to message; normally only the time nudges forward, unless the scene clearly changes day, place or weather. When a scene crosses midnight, the date and weekday automatically roll forward by one day.
+- 💉 **Optional injection & timing** — inject the card at the top of the prompt or **Insert in chat** at an adjustable depth. Choose **After the reply** or **Before the reply** (builds the card from your message so the bot answers already knowing the date, time and place).
+- 🌅 **Opening scene detection** — only on the very first card of a chat, reads the characters' cards and scenario to infer a plausible date and time (editable).
+- ✏️ **Card controls & folding** — fully editable prompt with reset, **inline-editable** fields on each card, **undo (`↶`)** for up to 3 previous versions, **regenerate / stop**, **fold older cards** into a compact one-line bar (click to expand), or **show only on the latest message**.
+- 💾 **Export / import settings** — API key is never exported, and importing never overrides your own API connection.
+- 🧩 **Custom fields** — add your own lines to the card (emoji, label, a hint for the model). 7 built-in examples come ready (switched off by default): 🌍 *The Living World* · ⭐ *Level* · 👗 *Outfits* · 🧍 *Positions* · 🔍 *Details & clues* · 🧵 *Open threads* · ⏳ *Next event*.
 <img width="495" height="591" alt="Screenshot_4" src="https://github.com/user-attachments/assets/fadec32f-5a6d-428f-b043-44ec043d0554" />
 
-- 🌍 **English / Русский** interface *and* generated output.
+- 🌍 **English / Русский** interface *and* generated output (translations live in modular `locales/en.js` and `locales/ru.js`).
 - 💾 Cached per message and restored on reload.
 
 ## 🌦️ Weather & Atmosphere
@@ -46,7 +48,7 @@ The card already knows the weather, the time and the place — this turns them i
 ## 🕰️ Time Mode — In-world or Real
 
 - **In-world** (default) — the model keeps the story's own date and time.
-- **Real (companion)** — the date and time of this device, and the **real weather** for your city (search by name, or *use this device's location*); °C or °F. The character can also be told **how long the pause** before your message was. With no API key the card still shows the real date, time and weather.
+- **Real (companion)** — the date and time of this device, and the **real weather** for your city (search by name, or *use this device's location*); °C or °F. Regenerating an older message keeps that message's own timestamp and historical weather (up to 90 days via Open-Meteo). The character can also be told **how long the pause** before your message was. With no API key the card still shows the real date, time and weather.
 
 Weather data: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) — free, no key needed.
 
