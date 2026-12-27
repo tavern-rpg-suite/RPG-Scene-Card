@@ -1,20 +1,20 @@
-# RPG Scene Card
+# 🗞️ RPG Scene Card
 
-<p>
-<img width="2720" height="1530" alt="Gemini_Generated_Image_7363b770f9c49249 (2)" src="https://github.com/user-attachments/assets/99945445-e8c1-44d6-adb6-5e484034e20d" />
+<p align="center">
+  <img src="screenshots/main.jpg" alt="RPG Scene Card banner" width="100%" />
 </p>
 
-A compact **scene card** rendered at the **top of every character message** — the in-world date & weather, the time span of the scene, where you are, and the NPCs present — written by a **secondary model** kept separate from your main roleplay model, so it never eats into your story context.
+<p align="center">
+  <b>🇬🇧 English</b> &nbsp;·&nbsp; <a href="README_RU.md">🇷🇺 Русский</a>
+</p>
 
-**Version 1.5.6** 
+A compact **scene card** shown at the **top of every character message**: date and weather, time span, location, present NPCs, and optional story trackers. It runs on a **separate secondary model**, so it never crowds your main roleplay model's context.
+
+**Version 1.6.0**
 
 ---
 
 ## ✨ Features
-
-<img width="676" height="220" alt="Screenshot_3" src="https://github.com/user-attachments/assets/51bddc54-36ff-4a44-a972-d41af0c424b8" />
-
-
 
 - 🗞️ **At-a-glance scene header** on each reply, in a clean paper style.
 - 🧠 **Secondary model** — its own OpenAI-compatible URL / key / model / temperature, independent of your main model.
@@ -26,54 +26,148 @@ A compact **scene card** rendered at the **top of every character message** — 
 - ✏️ **Card controls & folding** — fully editable prompt with reset, **inline-editable** fields on each card, **undo (`↶`)** for up to 3 previous versions, **regenerate / stop**, **fold older cards** into a compact one-line bar (click to expand), or **show only on the latest message**.
 - 💾 **Export / import settings** — API key is never exported, and importing never overrides your own API connection.
 - 🧩 **Custom fields** — add your own lines to the card (emoji, label, a hint for the model). 7 built-in examples come ready (switched off by default): 🌍 *The Living World* · ⭐ *Level* · 👗 *Outfits* · 🧍 *Positions* · 🔍 *Details & clues* · 🧵 *Open threads* · ⏳ *Next event*.
-<img width="495" height="591" alt="Screenshot_4" src="https://github.com/user-attachments/assets/fadec32f-5a6d-428f-b043-44ec043d0554" />
-
 - 🌍 **English / Русский** interface *and* generated output (translations live in modular `locales/en.js` and `locales/ru.js`).
 - 💾 Cached per message and restored on reload.
 
-## 🌦️ Weather & Atmosphere
+---
+## ⚡ Quick Start (5 steps)
 
-<img width="475" height="285" alt="Screenshot_5" src="https://github.com/user-attachments/assets/77b56c5e-78a1-491f-991d-11471de0edee" />
+![Quick start and API setup](screenshots/en/01-setup-api.png)
 
-
-Off by default — **Show weather over the chat** in *Weather & atmosphere*.
-
-The card already knows the weather, the time and the place — this turns them into a living layer over the chat:
-
-- 🌧️ **Weather** — rain, storms with lightning, snow, fog, wind gusts; light or heavy, as the card says.
-- 🌅 **Light** — the colour of dawn, day, dusk and night, from the card's time.
-- 🏰 **Place** — indoors or outdoors from the location (or always one of them), and a tint by place: castle, tavern, clinic, forest, sea, underground. Dust in a sunbeam, embers by a hearth.
-- 🎚️ **Strength** slider and an **Animate** switch.
-
-## 🕰️ Time Mode — In-world or Real
-
-- **In-world** (default) — the model keeps the story's own date and time.
-- **Real (companion)** — the date and time of this device, and the **real weather** for your city (search by name, or *use this device's location*); °C or °F. Regenerating an older message keeps that message's own timestamp and historical weather (up to 90 days via Open-Meteo). The character can also be told **how long the pause** before your message was. With no API key the card still shows the real date, time and weather.
-
-Weather data: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) — free, no key needed.
-
-## 🔗 Works with the suite
-
-- **RPG Diary** — follows the card's day: a new in-game day brings a new diary entry (or a summary, as you set it there).
-- **RPG Map** — the card can be given the map's room names, so the location matches a real room; the map follows the card's location, clock and present characters (*Who is where*, routines, the off-screen chronicle).
-- **RPG Living Scene** — reads who is present from the card.
-
-## 📦 Install
-
-Copy the `RPG Scene Card` folder into your third-party extensions folder (e.g. `SillyTavern/data/<user>/extensions/`), reload (**Ctrl+F5**), and enable it under **Extensions → RPG Scene Card**.
-
-## ⚙️ Setup
-
-1. Enable the extension and pick a **Language**.
-2. Fill in the **secondary** API **URL / Key / Model** (default `google/gemma-4-31b-it`) and a temperature.
-3. Choose how many **recent messages** to analyse (default 10) and flip on just the fields you want.
-4. Optionally turn on **inject into the main model** and set its depth.
-
-## 🧠 How it works
-
-After each character reply the secondary model reads the last few messages and returns a small structured summary, which is rendered as the box and cached. Because it's a *separate* model, the analysis never competes with your roleplay model's context. With injection on, that same summary is quietly handed to your main model so it keeps the scene's time, place and weather consistent.
+1. Turn on **Enable Scene Card** (`1`).
+2. Pick your **Language** (`2`) — changes both the interface and the generated card text (`English` / `Русский`).
+3. Fill in your **secondary API connection** (`3`): OpenAI-compatible **URL** (usually ending in `/v1`), **API Key**, and **Model** (default `google/gemma-4-31b-it`). If you leave the key empty, the extension can borrow one from another installed Tavern RPG Suite module.
+4. Adjust **Temperature** (`4`) — lower values (`0.2–0.5`) keep facts steady; default `0.8` gives natural descriptions.
+5. Open a chat and send a message — a card appears at the top of each reply. (Older replies without a card get a **Make the Scene Card** button inside their message menu.)
 
 ---
-## ✨ Screenshots
 
-<img width="1901" height="867" alt="Preview-RPG Scene Card" src="https://github.com/user-attachments/assets/80560cb4-b5ed-411e-a233-a167674bde63" />
+## 🃏 Scene Card in Chat
+
+![Scene Card in chat](screenshots/en/02-scene-card-chat.png)
+
+- **Folded older cards** (`1`) — cards above the latest reply collapse to a single compact bar (title · date · time · place). Click the bar to expand it anytime.
+- **Built-in scene rows** (`2`) — date & weather, time span (`start → end`), location, and present NPCs with short visible state and behaviour cues.
+- **Custom tracker rows** (`3`) — any optional trackers you enabled (such as *Outfits* or *Open threads*) appear neatly below the built-in rows.
+- **Card toolbar** (`4`):
+  - **`↶` Undo** — swaps back to the previous version of the card (keeps up to **3** versions per message; press again to swap forward).
+  - **`↻` Regenerate / Stop** — re-reads the scene for this reply; click again while spinning to stop.
+  - **`✎` Edit** — edit any field inline right inside the card and save (the old version is kept under `↶`).
+  - **`^` Fold** — shown on expanded older cards so you can tuck them back into one line.
+
+> **Tip:** Older replies that were skipped, stopped, or written before enabling the extension have a **📋 Make the Scene Card** button in the message's extra menu.
+
+---
+
+## 🧩 Fields & Trackers — What Each One Does
+
+![Fields and built-in trackers](screenshots/en/03-fields-trackers.png)
+
+### Built-in fields (`1`)
+
+All four can be toggled individually. Unchecked fields are neither shown nor requested from the model.
+
+| Field | What it tracks | Why it matters |
+| :--- | :--- | :--- |
+| **🗓️ Date & weather** | In-world date (weekday, month, day, year) and a short weather forecast | Keeps seasons and days consistent; automatically rolls the date forward by one day when a scene crosses midnight. |
+| **⏳ Time** | Time span of the scene (`start → end`, e.g. `18:20 → 18:28`) | Prevents sudden time jumps and drives the time-of-day lighting in Weather & Atmosphere. |
+| **📍 Location** | Current place or room of the scene | Keeps spatial continuity; can be linked with **RPG Map & Locations Engine** room names. |
+| **👥 Present characters** | Major NPCs currently in the scene — emoji, name, visible physical state, and one behaviour cue (never `{{user}}`) | Tells the bot (and other extensions!) who is actually in the room. **Used across the suite** via `window.RPG.scene`: **RPG Diary**, **RPG Living Scene**, **RPG Map & Locations Engine**, and other compatible modules read this list. |
+
+### Built-in custom tracker examples (`2`)
+
+On first install, **7 example fields** are added **switched off** — they cost **zero tokens** until you tick the box. You can edit their emoji, label, or hint, or delete any you don't need (deleted examples never come back).
+
+| Example tracker | What it does |
+| :--- | :--- |
+| **🌍 The Living World** | Tracks **one** slow-burning background crisis in the wider world (rumors, political tension, distant threat) and a subtle ambient cue perceivable from where the characters are. Independent of the immediate chat plot. |
+| **⭐ Level** | Cosmetic level and XP progress line (e.g. `Level 4 — 320/500 XP`). Only rises after major milestones (bosses, long training, decisive victories). |
+| **👗 Outfits** | Tracks what each present character is wearing item by item and its current state (`dry`, `damp`, `loosened`, `torn`, `stained`, `removed`), carrying over from the previous card until the story changes it. |
+| **🧍 Positions** | Tracks where each character is inside the room and their posture/proximity (standing, sitting, by the window, holding hands, etc.). |
+| **🔍 Details & clues** | Notes 1–2 small physical details an attentive observer would notice (a misplaced object, stain, scent, nervous habit) without spoiling secrets. |
+| **🧵 Open threads** | Keeps a compact list of unresolved promises, mysteries, unanswered questions, and pending decisions; drops an item only when the story resolves it. |
+| **⏳ Next event** | Tracks the nearest planned or expected event (meeting, train, deadline, ball) and how much time remains from the current in-world date/time. |
+
+### Adding your own fields (`3`)
+
+Click **+ Add field** and fill in:
+1. **Emoji** — shown at the left of the row on the card.
+2. **Label** — names the field for the secondary model (not printed as a prefix on the card itself).
+3. **Hint for the model** — write a short, concrete instruction (what to include, format, and when to change it). Keep hints focused so the card stays concise.
+
+---
+
+## 🕰️ Time Mode, Weather & Timing
+
+![Time mode, weather and timing](screenshots/en/04-time-weather-timing.png)
+
+### Time mode (`1`)
+
+- **In-world (roleplay)** — default; the secondary model tracks the story's own date, time, and weather.
+- **Real (companion)** — takes the real date and time from your device and real weather for your chosen city (search by name or use device geolocation). Units can be `°C, m/s` or `°F, mph`. You can also tell the character **how long the pause** before your message was. Even without an API key, Real mode still renders date, time, and weather.
+- Weather data: [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0) — free, no key required.
+
+### Weather & atmosphere (`2`)
+
+Off by default — tick **Show weather over the chat** to turn the card's weather, time of day, and location into a live overlay over the chat:
+- **Effects**: rain, storms with lightning, snow, fog, wind gusts, sunbeam dust, hearth embers, and dawn/day/dusk/night lighting.
+- **Indoors**: *Follow the location*, *Always outdoors*, or *Always indoors*.
+- **Strength**, **Tint by place** (castle, tavern, clinic, forest, sea, underground), and **Animate** toggle (respects `prefers-reduced-motion`).
+
+### Generation, Timing & Context (`3`)
+
+- **Messages to analyse** (default `10`) — how many recent chat messages the secondary model reads.
+- **Previous Scene Cards to consider** (default `1`) — helps keep date, weather, and ongoing trackers consistent across turns.
+- **Add Scene Card to the main model (inject)** — quietly passes the current scene summary to your main roleplay model.
+- **Make the card**:
+  - **After the reply** (default) — describes the reply that was just written.
+  - **Before the reply** — builds the card from your message and the current scene *before* the bot replies, so the bot already knows the date, hour, and place on that very turn.
+- **Give the Scene Card model the room names from RPG Map** — helps keep location names matched to real map rooms.
+- **Insert in chat & Injection depth** — leave unchecked to place the card at the top of the prompt, or enable **Insert in chat** to inject at a chosen depth (useful for local models with KV-cache).
+- **Show only on the latest message / Fold older cards into one line** — control how past cards appear in long chats.
+
+### Other settings
+
+- **Analysis prompt & First-card note** — both editable with one-click reset. The **first-card note** runs *only* on the very first card of a story to infer a plausible starting date and era from character cards and scenario.
+- **Export / Import settings** — saves and restores your setup as JSON. Your **API key is never exported**, and importing a shared file **never overwrites** your own URL, key, or model.
+
+---
+
+## 🔗 Works With the Suite
+
+- **RPG Diary** — tracks the card's day number to trigger daily entries or summaries.
+- **RPG Map & Locations Engine** — shares room names with the Scene Card and reads its location, clock, and present characters.
+- **RPG Living Scene** — reads who is present from the card.
+- **Other compatible extensions** — read scene state read-only through `window.RPG.scene` (date, time, weather, location, day, characters).
+
+---
+
+## 🛠️ Troubleshooting
+
+| Symptom | Fix |
+| :--- | :--- |
+| `No API key` | Enter a key in **API Settings** (or configure one in another Tavern RPG Suite module). In **Real** mode, date/time/weather work even without a key. |
+| `401 / 403` | Invalid key or no credit left with your provider. |
+| `404` | Check the **URL** — OpenAI-compatible endpoints usually end in `/v1`. |
+| `429` | Rate limited — wait a few seconds and click `↻` on the card. |
+| Browser blocked request (`ERR_*` / `Failed to fetch`) | Usually a VPN/region block, ad blocker, mixed `http://` on `https://`, or CORS restriction. |
+| Timeout after 3 minutes | Retry with `↻`; a slow local model may need a lighter context or lower **Messages to analyse**. |
+| `👥 Present characters` is empty or wrong | Remember `{{user}}` is intentionally excluded. Edit it inline with `✎` or make sure the character card/chat names present NPCs clearly. |
+
+---
+
+## 📦 Install & Module Structure
+
+Copy the `RPG Scene Card` folder into `SillyTavern/data/<user>/extensions/`, reload (**Ctrl+F5**), and open **Extensions → RPG Scene Card**.
+
+```text
+RPG Scene Card/
+├── index.js          # entry point & SillyTavern events
+├── manifest.json     # extension metadata (v1.6.0)
+├── style.css         # card, drawer, custom controls & animations
+├── core/             # constants, state, utils, API client, suite bridge
+├── features/         # message processor, midnight rollover, realtime & weather
+├── ui/               # card renderer, settings panel, custom dropdowns
+├── locales/          # i18n loader, en.js, ru.js
+└── screenshots/      # numbered EN/RU guide screenshots
+```

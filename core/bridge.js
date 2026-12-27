@@ -1,12 +1,12 @@
-import { getContext } from '../../../extensions.js';
-import { setExtensionPrompt, extension_prompt_roles } from '../../../../script.js';
+import { getContext } from '../../../../extensions.js';
+import { setExtensionPrompt, extension_prompt_roles } from '../../../../../script.js';
 import { PROMPT_KEY, PRE_KEEP_MS } from './constants.js';
 import { state, isReal } from './state.js';
 import { mapMovedRoom, pauseBeforeLastUserMessage, placeSince, rpgSceneLatestData, rpgSceneDayNumber } from './utils.js';
-import { t, tr } from './locales/i18n.js';
+import { t, tr } from '../locales/i18n.js';
 import { realWeatherLineSync } from './api.js';
-import { applyWeather, clearWeather } from './weather.js';
-import { weatherText, cachedWeather, nowParts, formatGap } from './realtime.js';
+import { applyWeather, clearWeather } from '../features/weather.js';
+import { weatherText, cachedWeather, nowParts, formatGap } from '../features/realtime.js';
 
 /** Repaint the atmosphere from the newest card in this chat. */
 export function syncWeather() {

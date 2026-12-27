@@ -1,10 +1,10 @@
-import { getContext, extension_settings } from '../../../extensions.js';
+import { getContext, extension_settings } from '../../../../extensions.js';
 import { MODULE_NAME, KEY_SOURCES, SCENE_KEYS, DEFAULT_PROMPT_EN, OPENING_PROMPT_EN, OPENING_PROMPT_RU } from './constants.js';
 import { state, isReal, needsModel } from './state.js';
 import { macros, mapMovedRoom, openingContext } from './utils.js';
-import { t } from './locales/i18n.js';
-import { weatherText, getWeather, getWeatherAt, cachedWeather, nowParts } from './realtime.js';
-import { rollMidnight } from './midnight.js';
+import { t } from '../locales/i18n.js';
+import { weatherText, getWeather, getWeatherAt, cachedWeather, nowParts } from '../features/realtime.js';
+import { rollMidnight } from '../features/midnight.js';
 
 function waitMs(ms, signal) {
     return new Promise((resolve) => {

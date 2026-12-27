@@ -1,9 +1,9 @@
-import { getContext } from '../../../extensions.js';
-import { saveChatDebounced } from '../../../../script.js';
-import { state } from './state.js';
-import { escapeHtml, latestBotIndex, keepVersion } from './utils.js';
-import { t } from './locales/i18n.js';
-import { syncWeather, updateContextInjection } from './bridge.js';
+import { getContext } from '../../../../extensions.js';
+import { saveChatDebounced } from '../../../../../script.js';
+import { state } from '../core/state.js';
+import { escapeHtml, latestBotIndex, keepVersion } from '../core/utils.js';
+import { t } from '../locales/i18n.js';
+import { syncWeather, updateContextInjection } from '../core/bridge.js';
 
 let cardActions = {
     processMessage: () => {},
@@ -23,6 +23,15 @@ export function foldKey(id) {
 
 export function isFoldable(id) {
     return state.settings.foldOld !== false && !state.settings.onlyLast && id !== latestBotIndex();
+}
+
+/* ---- one-shot GPU animations ---- */
+function playOnce(el, cls, fallbackMs) {
+    if (!el) return;
+    el.classList.add(cls);
+    const done = () => { el.classList.remove(cls); clearTimeout(tm); };
+    const tm = setTimeout(done, fallbackMs);
+    el.addEventListener('animationend', done, { once: true });
 }
 
 /* ===================== RENDER (VIEW) ===================== */
@@ -146,6 +155,7 @@ export function getBox(messageId) {
         box = document.createElement('div');
         box.className = 'rpgib-box';
         parent.insertBefore(box, top);           // TOP, OUTSIDE .mes_text (survives edit mode)
+        playOnce(box, 'rpgib-enter', 320);
     } else if (box.compareDocumentPosition(top) & 2 /* top comes before the box */) {
         parent.insertBefore(box, top);           // it slipped below the text: back on top
     }
@@ -177,33 +187,74 @@ function explainErrorSafe(e) {
     return m;
 }
 
+function applyBoxContent(box, mode, extraClass, html) {
+    const sig = `${mode}|${html}`;
+    if (box.dataset.sig === sig) return false;
+    const prevMode = box.dataset.mode || '';
+    /* A card opened or folded once keeps the nodes it already built: the next toggle puts them
+       back as they are, with their buttons wired, instead of drawing them again. */
+    const cache = box.rpgibCache || (box.rpgibCache = {});
+    if ((prevMode === 'view' || prevMode === 'folded') && !box.querySelector('.rpgib-spinning')) cache[prevMode] = { sig: box.dataset.sig, nodes: [...box.childNodes] };
+    const kept = cache[mode] && cache[mode].sig === sig ? cache[mode].nodes : null;
+    const hadEnter = box.classList.contains('rpgib-enter');
+    box.className = ['rpgib-box', extraClass, hadEnter ? 'rpgib-enter' : ''].filter(Boolean).join(' ');
+    if (kept) box.replaceChildren(...kept);
+    else box.innerHTML = html;
+    box.dataset.sig = sig;
+    box.dataset.mode = mode;
+    if (prevMode && prevMode !== mode) {
+        const inner = box.querySelector('.rpgib-rows, .rpgib-editform, .rpgib-foldhead, .rpgib-status');
+        playOnce(inner, 'rpgib-body-enter', 220);
+    }
+    return !kept;
+}
+
+/* Opening and folding by hand: the card grows or shrinks to its new height. Only this one box
+   is animated, and only for a quarter of a second. */
+function glide(box, change) {
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (calm || !box.animate) { change(); return; }
+    const from = box.offsetHeight;
+    change();
+    const to = box.offsetHeight;
+    if (!from || !to || from === to) return;
+    box.classList.add('rpgib-gliding');
+    const a = box.animate([{ height: from + 'px', boxSizing: 'border-box' }, { height: to + 'px', boxSizing: 'border-box' }],
+        { duration: 240, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    a.onfinish = a.oncancel = () => box.classList.remove('rpgib-gliding');
+}
+
 export function renderInfoBox(messageId, data, isLoading = false, isError = false, editing = false) {
     const s = state.settings;
     const box = getBox(messageId);
     if (!box) return;
+    // an open edit form is left alone by redraws (a new reply, a settings change): only Save or Cancel close it
+    const swipe = String((getContext().chat || [])[messageId]?.swipe_id ?? 0);
+    if (!editing && box.dataset.mode === 'edit' && box.dataset.swipe === swipe) return;
 
     if (isLoading) {
-        box.className = 'rpgib-box rpgib-loading';
-        box.innerHTML = `<div class="rpgib-head"><span class="rpgib-title">${escapeHtml(s.title || 'Scene Card')}</span></div>
+        const html = `<div class="rpgib-head"><span class="rpgib-title">${escapeHtml(s.title || 'Scene Card')}</span></div>
             <div class="rpgib-divider"></div>
             <div class="rpgib-status"><i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(t('analysing'))}
                 <button type="button" class="rpgib-stop menu_button" title="${escapeHtml(t('stop_lbl'))}" aria-label="${escapeHtml(t('stop_lbl'))}"><i class="fa-solid fa-stop"></i> ${escapeHtml(t('stop_lbl'))}</button></div>`;
+        if (!applyBoxContent(box, 'loading', 'rpgib-loading', html)) return;
         box.querySelector('.rpgib-stop')?.addEventListener('click', () => cardActions.stopCard(messageId));
         return;
     }
     if (isError) {
-        box.className = 'rpgib-box rpgib-error';
-        box.innerHTML = `<div class="rpgib-head"><span class="rpgib-title">${escapeHtml(s.title || 'Scene Card')}</span></div>
+        const html = `<div class="rpgib-head"><span class="rpgib-title">${escapeHtml(s.title || 'Scene Card')}</span></div>
             <div class="rpgib-divider"></div>
             <div class="rpgib-status">⚠️ ${escapeHtml(t('err'))}: ${escapeHtml(explainErrorSafe(data))}</div>
             <button type="button" class="rpgib-retry menu_button"><i class="fa-solid fa-rotate"></i> ${escapeHtml(t('retry_lbl'))}</button>`;
+        if (!applyBoxContent(box, 'error', 'rpgib-error', html)) return;
         box.querySelector('.rpgib-retry')?.addEventListener('click', e => { e.currentTarget.disabled = true; cardActions.processMessage(messageId, true); });
         return;
     }
 
-    box.className = 'rpgib-box';
     if (editing) {
-        box.innerHTML = boxEditHtml(data || {});
+        const html = boxEditHtml(data || {});
+        box.dataset.swipe = swipe;
+        if (!applyBoxContent(box, 'edit', '', html)) return;
         box.querySelector('.rpgib-save')?.addEventListener('click', () => {
             const d = JSON.parse(JSON.stringify(data || {}));   // a copy: the card being replaced is kept as it was
             const fields = Array.from(box.querySelectorAll('[data-k]'));
@@ -216,6 +267,7 @@ export function renderInfoBox(messageId, data, isLoading = false, isError = fals
             });
             const msg = getContext().chat[messageId];
             if (msg) { if (!msg.extra) msg.extra = {}; keepVersion(msg); msg.extra.rpg_info_box = d; saveChatDebounced(); }
+            box.dataset.mode = 'done';
             renderInfoBox(messageId, d);
             updateContextInjection();
             if (messageId === latestBotIndex()) {
@@ -223,16 +275,16 @@ export function renderInfoBox(messageId, data, isLoading = false, isError = fals
                 try { window.dispatchEvent(new CustomEvent('rpg:scene-updated', { detail: { messageId, data: d } })); } catch (e) { /* old browser */ }
             }
         });
-        box.querySelector('.rpgib-cancel')?.addEventListener('click', () => renderInfoBox(messageId, data));
+        box.querySelector('.rpgib-cancel')?.addEventListener('click', () => { box.dataset.mode = 'done'; renderInfoBox(messageId, data); });
         return;
     }
 
     // an older card: folded to one line unless opened this session
     const old = isFoldable(messageId);
     if (old && !state.unfolded.has(foldKey(messageId))) {
-        box.classList.add('rpgib-folded');
-        box.innerHTML = boxFoldedHtml(data || {});
-        const open = () => { state.unfolded.add(foldKey(messageId)); renderInfoBox(messageId, data); };
+        const html = boxFoldedHtml(data || {});
+        if (!applyBoxContent(box, 'folded', 'rpgib-folded', html)) return;
+        const open = () => { state.unfolded.add(foldKey(messageId)); glide(box, () => renderInfoBox(messageId, data)); };
         const head = box.querySelector('.rpgib-foldhead');
         head.addEventListener('click', open);
         head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
@@ -240,8 +292,9 @@ export function renderInfoBox(messageId, data, isLoading = false, isError = fals
     }
     const msgNow = getContext().chat[messageId];
     const versions = msgNow && msgNow.extra && Array.isArray(msgNow.extra.rpg_info_box_versions) ? msgNow.extra.rpg_info_box_versions : [];
-    box.innerHTML = boxViewHtml(data || {}, versions.length > 0, old);
-    box.querySelector('.rpgib-foldbtn')?.addEventListener('click', () => { state.unfolded.delete(foldKey(messageId)); renderInfoBox(messageId, data); });
+    const html = boxViewHtml(data || {}, versions.length > 0, old);
+    if (!applyBoxContent(box, 'view', '', html)) return;
+    box.querySelector('.rpgib-foldbtn')?.addEventListener('click', () => { state.unfolded.delete(foldKey(messageId)); glide(box, () => renderInfoBox(messageId, data)); });
     // ↶ the previous card comes back; the one it replaces becomes the previous (pressing again swaps back)
     box.querySelector('.rpgib-backbtn')?.addEventListener('click', () => {
         const m = getContext().chat[messageId];
@@ -347,7 +400,9 @@ export function rerenderAll() {
     const chat = getContext().chat || [];
     const last = latestBotIndex();
     if (s.onlyLast) clearOtherBoxes(last);
-    chat.forEach((m, id) => {
+    // only the messages that are on the page: the rest of a long chat has nowhere to draw
+    document.querySelectorAll('#chat .mes[mesid]').forEach(el => {
+        const id = Number(el.getAttribute('mesid')), m = chat[id];
         if (m && !m.is_user && !m.is_system && m.extra?.rpg_info_box) {
             if (!s.onlyLast || id === last) renderInfoBox(id, m.extra.rpg_info_box);
         }

@@ -1,4 +1,4 @@
-import { getContext, extension_settings } from '../../../extensions.js';
+import { getContext, extension_settings } from '../../../../extensions.js';
 import { VERSIONS_KEEP } from './constants.js';
 
 export function escapeHtml(s) {

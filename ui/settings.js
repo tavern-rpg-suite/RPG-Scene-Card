@@ -1,10 +1,22 @@
-import { defaultSettings, DEFAULT_PROMPT_EN, DEFAULT_PROMPT_RU, OPENING_PROMPT_EN, OPENING_PROMPT_RU } from './constants.js';
-import { state, isReal, saveSettings, sanitizeCustomFields, sanitizeRealPlace } from './state.js';
-import { escapeHtml } from './utils.js';
-import { t } from './locales/i18n.js';
-import { geocode, placeLabel, getWeather } from './realtime.js';
-import { syncWeather, realInjectionText, updateContextInjection } from './bridge.js';
+import { defaultSettings, DEFAULT_PROMPT_EN, DEFAULT_PROMPT_RU, OPENING_PROMPT_EN, OPENING_PROMPT_RU } from '../core/constants.js';
+import { state, isReal, saveSettings, sanitizeCustomFields, sanitizeRealPlace } from '../core/state.js';
+import { escapeHtml } from '../core/utils.js';
+import { t } from '../locales/i18n.js';
+import { geocode, placeLabel, getWeather } from '../features/realtime.js';
+import { syncWeather, realInjectionText, updateContextInjection } from '../core/bridge.js';
 import { rerenderAll, rerenderAllDebounced, syncMenuButtons } from './renderer.js';
+import { enhanceSelects, syncPick, closeOpenPick } from './picks.js';
+
+let saveTimer = 0;
+function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { saveTimer = 0; saveSettings(); }, 400);
+}
+function flushSave() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    saveSettings();
+}
 
 /* ===================== SETTINGS UI ===================== */
 export function settingsHtml() {
@@ -142,6 +154,7 @@ export function depthLock() {
 export function applyI18n(root) {
     root.find('[data-i18n]').each(function () { this.textContent = t(this.getAttribute('data-i18n')); });
     root.find('[data-i18n-ph]').each(function () { this.setAttribute('placeholder', t(this.getAttribute('data-i18n-ph'))); });
+    root.find('select').each(function () { syncPick(this); });
     depthLock();
 }
 
@@ -156,11 +169,11 @@ export function renderCustomList() {
             <input type="text" class="text_pole rpgib-cf-hint" style="flex:2" value="${escapeHtml(f.hint || '')}" placeholder="${escapeHtml(t('ph_hint'))}">
             <div class="menu_button rpgib-cf-del" title="${escapeHtml(t('remove'))}"><i class="fa-solid fa-trash"></i></div>
         </div>`);
-        row.find('.rpgib-cf-on').on('change', function () { f.enabled = this.checked; saveSettings(); rerenderAll(); });
-        row.find('.rpgib-cf-emoji').on('input', function () { f.emoji = $(this).val(); saveSettings(); rerenderAllDebounced(); });
-        row.find('.rpgib-cf-label').on('input', function () { f.label = $(this).val(); saveSettings(); rerenderAllDebounced(); });
-        row.find('.rpgib-cf-hint').on('input', function () { f.hint = $(this).val(); saveSettings(); });
-        row.find('.rpgib-cf-del').on('click', function () { s.customFields.splice(idx, 1); saveSettings(); renderCustomList(); rerenderAll(); });
+        row.find('.rpgib-cf-on').on('change', function () { f.enabled = this.checked; flushSave(); rerenderAll(); });
+        row.find('.rpgib-cf-emoji').on('input', function () { f.emoji = $(this).val(); saveSoon(); rerenderAllDebounced(); }).on('change', flushSave);
+        row.find('.rpgib-cf-label').on('input', function () { f.label = $(this).val(); saveSoon(); rerenderAllDebounced(); }).on('change', flushSave);
+        row.find('.rpgib-cf-hint').on('input', function () { f.hint = $(this).val(); saveSoon(); }).on('change', flushSave);
+        row.find('.rpgib-cf-del').on('click', function () { s.customFields.splice(idx, 1); flushSave(); renderCustomList(); rerenderAll(); });
         box.append(row);
     });
 }
@@ -197,7 +210,7 @@ export function importSettings(file) {
             if (next.cardWhen !== 'before') next.cardWhen = 'after';
             state.settings = next;
             state.lastNewest = -1;
-            saveSettings();
+            flushSave();
             rebuildSettingsUI();
             updateContextInjection();
             syncWeather();
@@ -210,6 +223,7 @@ export function importSettings(file) {
 }
 
 export function rebuildSettingsUI() {
+    closeOpenPick();
     $('.rpg-infobox-settings').remove();
     setupUI();
     $('#rpgib-drawer-content').show();
@@ -263,17 +277,18 @@ export async function refreshRealPreview(fetchIt) {
 
 export function setupRealUI(root) {
     const s = state.settings;
+    const syncPlaceList = () => syncPick(document.getElementById('rpgib-place-list'));
     const block = () => $('#rpgib-real-block').toggle(isReal());
     $('#rpgib-clock').val(s.clockMode || 'story').on('change', function () {
-        state.settings.clockMode = this.value; saveSettings(); block();
+        state.settings.clockMode = this.value; flushSave(); block();
         updateContextInjection(); syncWeather(); refreshRealPreview(true);
     });
     block();
     showPlace();
     let found = [];
     const pick = (c, keepList = false) => {
-        state.settings.realPlace = sanitizeRealPlace(c); saveSettings(); showPlace();
-        if (!keepList) $('#rpgib-place-list').hide();
+        state.settings.realPlace = sanitizeRealPlace(c); flushSave(); showPlace();
+        if (!keepList) { $('#rpgib-place-list').hide(); syncPlaceList(); }
         refreshRealPreview(true);
     };
     const find = async () => {
@@ -283,9 +298,10 @@ export function setupRealUI(root) {
         try { list = await geocode(q, state.settings.language); } catch (e) { console.warn('[RPG Scene Card] city search failed', e); }
         found = list;
         const sel = $('#rpgib-place-list');
-        if (!list.length) { sel.hide(); $('#rpgib-place-now').text(t('placeNothing')); return; }
+        if (!list.length) { sel.hide(); syncPlaceList(); $('#rpgib-place-now').text(t('placeNothing')); return; }
         if (list.length === 1) { pick(list[0], false); return; }
         sel.empty().append(list.map((c, i) => $('<option>').val(i).text(placeLabel(c)))).show();
+        syncPlaceList();
         pick(list[0], true);   // the best match right away; keep the list open so she can choose another
     };
     $('#rpgib-place-find').on('click', find);
@@ -299,9 +315,9 @@ export function setupRealUI(root) {
             { timeout: 10000, maximumAge: 3600 * 1000 },
         );
     });
-    $('#rpgib-real-wx').prop('checked', s.realWeather).on('change', function () { state.settings.realWeather = this.checked; saveSettings(); refreshRealPreview(true); });
-    $('#rpgib-real-units').val(s.realUnits || 'metric').on('change', function () { state.settings.realUnits = this.value; saveSettings(); refreshRealPreview(true); });
-    $('#rpgib-real-gap').prop('checked', s.realGap).on('change', function () { state.settings.realGap = this.checked; saveSettings(); refreshRealPreview(false); });
+    $('#rpgib-real-wx').prop('checked', s.realWeather).on('change', function () { state.settings.realWeather = this.checked; flushSave(); refreshRealPreview(true); });
+    $('#rpgib-real-units').val(s.realUnits || 'metric').on('change', function () { state.settings.realUnits = this.value; flushSave(); refreshRealPreview(true); });
+    $('#rpgib-real-gap').prop('checked', s.realGap).on('change', function () { state.settings.realGap = this.checked; flushSave(); refreshRealPreview(false); });
     $('#rpgib-real-refresh').on('click', () => refreshRealPreview(true));
     refreshRealPreview(true);
 }
@@ -315,27 +331,31 @@ export function setupUI() {
 
     $('#rpgib-enabled').prop('checked', s.enabled).on('change', function () {
         state.settings.enabled = this.checked;
-        saveSettings();
+        flushSave();
         updateContextInjection();
         syncWeather();
         if (this.checked) { rerenderAll(); syncMenuButtons(); }
         else { document.querySelectorAll('.rpgib-box').forEach(b => b.remove()); syncMenuButtons(); }
     });
     const wxSync = () => syncWeather();
-    $('#rpgib-wx').prop('checked', s.wxEnabled).on('change', function () { state.settings.wxEnabled = this.checked; saveSettings(); wxSync(); });
+    $('#rpgib-wx').prop('checked', s.wxEnabled).on('change', function () { state.settings.wxEnabled = this.checked; flushSave(); wxSync(); });
     $('#rpgib-wx-strength').val(s.wxStrength).on('input', function () {
         state.settings.wxStrength = parseInt(this.value, 10) || 60;
         $('#rpgib-wx-strength-val').text(state.settings.wxStrength);
-        saveSettings(); wxSync();
+        wxSync();
+    }).on('change', function () {
+        state.settings.wxStrength = parseInt(this.value, 10) || 60;
+        $('#rpgib-wx-strength-val').text(state.settings.wxStrength);
+        flushSave(); wxSync();
     });
     $('#rpgib-wx-strength-val').text(s.wxStrength);
-    $('#rpgib-wx-indoor').val(s.wxIndoor).on('change', function () { state.settings.wxIndoor = this.value; saveSettings(); wxSync(); });
-    $('#rpgib-wx-themes').prop('checked', s.wxThemes).on('change', function () { state.settings.wxThemes = this.checked; saveSettings(); wxSync(); });
-    $('#rpgib-wx-motion').prop('checked', s.wxMotion).on('change', function () { state.settings.wxMotion = this.checked; saveSettings(); wxSync(); });
+    $('#rpgib-wx-indoor').val(s.wxIndoor).on('change', function () { state.settings.wxIndoor = this.value; flushSave(); wxSync(); });
+    $('#rpgib-wx-themes').prop('checked', s.wxThemes).on('change', function () { state.settings.wxThemes = this.checked; flushSave(); wxSync(); });
+    $('#rpgib-wx-motion').prop('checked', s.wxMotion).on('change', function () { state.settings.wxMotion = this.checked; flushSave(); wxSync(); });
 
     $('#rpgib-lang').val(s.language).on('change', function () {
         state.settings.language = this.value;
-        saveSettings();
+        flushSave();
         applyI18n(root);
         renderCustomList();
         showPlace();
@@ -344,57 +364,67 @@ export function setupUI() {
         rerenderAll();
         syncMenuButtons();
     });
-    $('#rpgib-base-url').val(s.baseUrl).on('input', function () { state.settings.baseUrl = $(this).val(); saveSettings(); });
-    $('#rpgib-api-key').val(s.apiKey).on('input', function () { state.settings.apiKey = $(this).val(); saveSettings(); });
-    $('#rpgib-model').val(s.model).on('input', function () { state.settings.model = $(this).val(); saveSettings(); });
-    $('#rpgib-temperature').val(s.temperature).on('input', function () { const v = parseFloat($(this).val()); $('#rpgib-temp-val').text(v); state.settings.temperature = v; saveSettings(); });
+    $('#rpgib-base-url').val(s.baseUrl).on('input', function () { state.settings.baseUrl = $(this).val(); saveSoon(); }).on('change', flushSave);
+    $('#rpgib-api-key').val(s.apiKey).on('input', function () { state.settings.apiKey = $(this).val(); saveSoon(); }).on('change', flushSave);
+    $('#rpgib-model').val(s.model).on('input', function () { state.settings.model = $(this).val(); saveSoon(); }).on('change', flushSave);
+    $('#rpgib-temperature').val(s.temperature).on('input', function () {
+        const v = parseFloat($(this).val());
+        $('#rpgib-temp-val').text(v);
+        state.settings.temperature = v;
+    }).on('change', function () {
+        const v = parseFloat($(this).val());
+        $('#rpgib-temp-val').text(v);
+        state.settings.temperature = v;
+        flushSave();
+    });
     $('#rpgib-temp-val').text(s.temperature);
     $('#rpgib-scan').val(s.scanCount).on('change', function () {
         const v = Math.max(1, Math.min(50, parseInt($(this).val(), 10) || 10));
-        state.settings.scanCount = v; $(this).val(v); saveSettings();
+        state.settings.scanCount = v; $(this).val(v); flushSave();
     });
     $('#rpgib-stats').val(s.statsCount).on('change', function () {
         const v = Math.max(0, Math.min(20, parseInt($(this).val(), 10) || 0));
-        state.settings.statsCount = v; $(this).val(v); saveSettings();
+        state.settings.statsCount = v; $(this).val(v); flushSave();
     });
-    $('#rpgib-inject-context').prop('checked', s.injectContext).on('change', function () { state.settings.injectContext = this.checked; saveSettings(); updateContextInjection(); });
-    $('#rpgib-when').val(s.cardWhen === 'before' ? 'before' : 'after').on('change', function () { state.settings.cardWhen = this.value === 'before' ? 'before' : 'after'; saveSettings(); });
-    $('#rpgib-map-hint').prop('checked', s.mapHint !== false).on('change', function () { state.settings.mapHint = this.checked; saveSettings(); });
+    $('#rpgib-inject-context').prop('checked', s.injectContext).on('change', function () { state.settings.injectContext = this.checked; flushSave(); updateContextInjection(); });
+    $('#rpgib-when').val(s.cardWhen === 'before' ? 'before' : 'after').on('change', function () { state.settings.cardWhen = this.value === 'before' ? 'before' : 'after'; flushSave(); });
+    $('#rpgib-map-hint').prop('checked', s.mapHint !== false).on('change', function () { state.settings.mapHint = this.checked; flushSave(); });
     $('#rpgib-inject-depth').val(s.injectDepth).on('change', function () {
         const v = Math.max(0, Math.min(100, parseInt($(this).val(), 10) || 0));
-        state.settings.injectDepth = v; $(this).val(v); saveSettings(); updateContextInjection();
+        state.settings.injectDepth = v; $(this).val(v); flushSave(); updateContextInjection();
     });
-    $('#rpgib-inchat').prop('checked', !!s.inChat).on('change', function () { state.settings.inChat = this.checked; saveSettings(); depthLock(); updateContextInjection(); });
+    $('#rpgib-inchat').prop('checked', !!s.inChat).on('change', function () { state.settings.inChat = this.checked; flushSave(); depthLock(); updateContextInjection(); });
     depthLock();
-    $('#rpgib-only-last').prop('checked', s.onlyLast).on('change', function () { state.settings.onlyLast = this.checked; saveSettings(); rerenderAll(); });
-    $('#rpgib-fold-old').prop('checked', s.foldOld !== false).on('change', function () { state.settings.foldOld = this.checked; state.lastNewest = -1; saveSettings(); rerenderAll(); });
+    $('#rpgib-only-last').prop('checked', s.onlyLast).on('change', function () { state.settings.onlyLast = this.checked; flushSave(); rerenderAll(); });
+    $('#rpgib-fold-old').prop('checked', s.foldOld !== false).on('change', function () { state.settings.foldOld = this.checked; state.lastNewest = -1; flushSave(); rerenderAll(); });
     $('#rpgib-export').on('click', exportSettings);
     $('#rpgib-import').on('click', () => $('#rpgib-import-file').click());
     $('#rpgib-import-file').on('change', function () { if (this.files && this.files[0]) importSettings(this.files[0]); this.value = ''; });
 
-    const bindField = (id, key) => $(id).prop('checked', s[key]).on('change', function () { state.settings[key] = this.checked; saveSettings(); rerenderAll(); });
+    const bindField = (id, key) => $(id).prop('checked', s[key]).on('change', function () { state.settings[key] = this.checked; flushSave(); rerenderAll(); });
     bindField('#rpgib-f-date', 'showDate'); bindField('#rpgib-f-time', 'showTime'); bindField('#rpgib-f-loc', 'showLocation');
     bindField('#rpgib-f-chars', 'showCharacters');
 
-    $('#rpgib-title').val(s.title).on('input', function () { state.settings.title = $(this).val(); saveSettings(); rerenderAllDebounced(); });
-    $('#rpgib-prompt').val(s.prompt).on('input', function () { state.settings.prompt = $(this).val(); saveSettings(); });
-    $('#rpgib-prompt-reset').on('click', function () { state.settings.prompt = state.settings.language === 'ru' ? DEFAULT_PROMPT_RU : DEFAULT_PROMPT_EN; $('#rpgib-prompt').val(state.settings.prompt); saveSettings(); });
+    $('#rpgib-title').val(s.title).on('input', function () { state.settings.title = $(this).val(); saveSoon(); rerenderAllDebounced(); }).on('change', flushSave);
+    $('#rpgib-prompt').val(s.prompt).on('input', function () { state.settings.prompt = $(this).val(); saveSoon(); }).on('change', flushSave);
+    $('#rpgib-prompt-reset').on('click', function () { state.settings.prompt = state.settings.language === 'ru' ? DEFAULT_PROMPT_RU : DEFAULT_PROMPT_EN; $('#rpgib-prompt').val(state.settings.prompt); flushSave(); });
 
     const openingDefault = () => state.settings.language === 'ru' ? OPENING_PROMPT_RU : OPENING_PROMPT_EN;
     const openingShow = () => { $('#rpgib-opening-box').toggle(state.settings.opening !== false); $('#rpgib-opening-prompt').val(state.settings.openingPrompt || openingDefault()); };
-    $('#rpgib-opening').prop('checked', s.opening !== false).on('change', function () { state.settings.opening = this.checked; saveSettings(); openingShow(); });
+    $('#rpgib-opening').prop('checked', s.opening !== false).on('change', function () { state.settings.opening = this.checked; flushSave(); openingShow(); });
     // the default is kept as '' so it follows the language; only a real edit is stored
-    $('#rpgib-opening-prompt').on('input', function () { const v = String(this.value); state.settings.openingPrompt = v.trim() === openingDefault().trim() ? '' : v; saveSettings(); });
-    $('#rpgib-opening-reset').on('click', function () { state.settings.openingPrompt = ''; saveSettings(); openingShow(); });
+    $('#rpgib-opening-prompt').on('input', function () { const v = String(this.value); state.settings.openingPrompt = v.trim() === openingDefault().trim() ? '' : v; saveSoon(); }).on('change', flushSave);
+    $('#rpgib-opening-reset').on('click', function () { state.settings.openingPrompt = ''; flushSave(); openingShow(); });
     $('#rpgib-lang').on('change', openingShow);
     openingShow();
 
     $('#rpgib-add-field').on('click', function () {
         state.settings.customFields.push({ id: 'cf' + Date.now().toString(36), emoji: '🔹', label: '', hint: '', enabled: true });
-        saveSettings(); renderCustomList();
+        flushSave(); renderCustomList();
     });
 
     setupRealUI(root);
     renderCustomList();
     applyI18n(root);
+    enhanceSelects(root[0]);
 }

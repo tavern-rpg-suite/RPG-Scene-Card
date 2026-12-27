@@ -1,12 +1,12 @@
-import { getContext } from '../../../extensions.js';
-import { saveChatDebounced } from '../../../../script.js';
-import { SCENE_LIMIT_MS, PRE_LIMIT_MS } from './constants.js';
-import { state, isReal } from './state.js';
-import { messageTime, latestBotIndex, sceneText, findPrevBoxes, keepVersion } from './utils.js';
-import { t } from './locales/i18n.js';
-import { apiKey, explainError, buildCardData } from './api.js';
-import { takePreCard, updateContextInjection, syncWeather } from './bridge.js';
-import { removeBox, clearOtherBoxes, renderInfoBox, syncMenuButtons } from './renderer.js';
+import { getContext } from '../../../../extensions.js';
+import { saveChatDebounced } from '../../../../../script.js';
+import { SCENE_LIMIT_MS, PRE_LIMIT_MS } from '../core/constants.js';
+import { state, isReal } from '../core/state.js';
+import { messageTime, latestBotIndex, sceneText, findPrevBoxes, keepVersion } from '../core/utils.js';
+import { t } from '../locales/i18n.js';
+import { apiKey, explainError, buildCardData } from '../core/api.js';
+import { takePreCard, updateContextInjection, syncWeather } from '../core/bridge.js';
+import { removeBox, clearOtherBoxes, renderInfoBox, syncMenuButtons } from '../ui/renderer.js';
 
 export function whyDropped(chatId, messageId, msg, swipeAt, token) {
     const c = getContext();

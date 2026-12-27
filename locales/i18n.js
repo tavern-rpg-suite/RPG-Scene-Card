@@ -1,5 +1,5 @@
 import { getContext } from '../../../../extensions.js';
-import { state } from '../state.js';
+import { state } from '../core/state.js';
 import en from './en.js';
 import ru from './ru.js';
 

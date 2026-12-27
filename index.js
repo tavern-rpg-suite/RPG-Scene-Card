@@ -1,12 +1,12 @@
 import { getContext } from '../../../extensions.js';
 import { eventSource, event_types } from '../../../../script.js';
-import { state, loadSettings, isReal, resetChatRuntime } from './state.js';
-import { latestBotIndex } from './utils.js';
-import { realWeatherLine } from './api.js';
-import { syncWeather, realInjectionText, updateContextInjection, installBridge } from './bridge.js';
-import { setCardActions, removeBox, renderInfoBox, syncMenuButtons, tidySoon, rerenderAll } from './renderer.js';
-import { stopCard, processMessage, wantsPre, makePreCard } from './processor.js';
-import { setupUI } from './settings.js';
+import { state, loadSettings, isReal, resetChatRuntime } from './core/state.js';
+import { latestBotIndex } from './core/utils.js';
+import { realWeatherLine } from './core/api.js';
+import { syncWeather, realInjectionText, updateContextInjection, installBridge } from './core/bridge.js';
+import { setCardActions, removeBox, renderInfoBox, syncMenuButtons, tidySoon, rerenderAll } from './ui/renderer.js';
+import { stopCard, processMessage, wantsPre, makePreCard } from './features/processor.js';
+import { setupUI } from './ui/settings.js';
 import './suite-core.js';   // the suite's shared core: one seal for the floating buttons, the request queue, one "when and where"
 
 installBridge();
@@ -95,11 +95,15 @@ jQuery(() => {
                 if (msg.extra && msg.extra.rpg_info_box) delete msg.extra.rpg_info_box;
                 if (msg.extra && msg.extra.rpg_info_box_versions) delete msg.extra.rpg_info_box_versions;
                 removeBox(messageId);
+                updateContextInjection();   // the left-behind variant's card must not go with the request for the new one
+                syncWeather();
                 tidySoon();
                 return;
             }
             setTimeout(() => processMessage(messageId, false), 50);
         });
+        // a deleted reply takes its card out of what the model is told
+        if (event_types.MESSAGE_DELETED) eventSource.on(event_types.MESSAGE_DELETED, () => { updateContextInjection(); syncWeather(); });
         $(document).on('click', '.rpgib-mes-btn', function (e) {
             e.stopPropagation();
             const id = Number($(this).closest('.mes').attr('mesid'));

@@ -17,11 +17,19 @@
     color: var(--ib-text);
     font-size: 0.94em;
     line-height: 1.5;
-    animation: rpgib-in .28s ease-out;
     /* no backdrop blur: on every card of a long chat it made scrolling stutter (14 fps → 60),
        and at 2 px it was hardly visible behind a background that is 82 % opaque anyway */
 }
+.mes .rpgib-box.rpgib-enter {
+    animation: rpgib-in .24s cubic-bezier(.22, 1, .36, 1);
+    will-change: opacity, transform;
+}
+.rpgib-box .rpgib-body-enter {
+    animation: rpgib-body-in .18s cubic-bezier(.22, 1, .36, 1);
+    will-change: opacity, transform;
+}
 @keyframes rpgib-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes rpgib-body-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
 
 .rpgib-box .rpgib-title {
     text-align: center;
@@ -78,11 +86,15 @@
 .rpgib-box .rpgib-head .rpgib-title { padding: 0; }
 .rpgib-box .rpgib-tools { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; }
 .rpgib-box .rpgib-editbtn, .rpgib-box .rpgib-regenbtn, .rpgib-box .rpgib-backbtn, .rpgib-box .rpgib-foldbtn {
-    width: 20px; height: 20px; border: none; background: transparent;
-    color: var(--ib-text); opacity: .22; cursor: pointer;
-    display: grid; place-items: center; transition: .15s; font-size: .72em; padding: 0;
+    width: 22px; height: 22px; border: none; background: transparent; border-radius: 6px;
+    color: var(--ib-text); opacity: .28; cursor: pointer;
+    display: grid; place-items: center;
+    transition: opacity .15s ease, transform .15s ease;
+    font-size: .74em; padding: 0;
 }
-.rpgib-box .rpgib-editbtn:hover, .rpgib-box .rpgib-regenbtn:hover, .rpgib-box .rpgib-backbtn:hover, .rpgib-box .rpgib-foldbtn:hover { opacity: .8; }
+.rpgib-box .rpgib-editbtn:hover, .rpgib-box .rpgib-regenbtn:hover, .rpgib-box .rpgib-backbtn:hover, .rpgib-box .rpgib-foldbtn:hover { opacity: .9; }
+.rpgib-box .rpgib-editbtn:active, .rpgib-box .rpgib-regenbtn:active, .rpgib-box .rpgib-backbtn:active, .rpgib-box .rpgib-foldbtn:active { transform: scale(.92); }
+.rpgib-box .rpgib-editbtn:focus-visible, .rpgib-box .rpgib-regenbtn:focus-visible, .rpgib-box .rpgib-backbtn:focus-visible, .rpgib-box .rpgib-foldbtn:focus-visible { opacity: .95; outline: 1px solid var(--ib-accent); outline-offset: 1px; }
 
 /* --- edit form --- */
 .rpgib-box .rpgib-editform { display: flex; flex-direction: column; gap: 8px; }
@@ -102,7 +114,7 @@
 .rpgib-box .rpgib-editform textarea { resize: vertical; line-height: 1.4; }
 .rpgib-box .rpgib-editform input:focus,
 .rpgib-box .rpgib-editform textarea:focus { outline: none; border-color: var(--ib-accent); }
-.rpgib-box .rpgib-hint { opacity: .5; font-size: .82em; }
+.rpgib-box .rpgib-hint { opacity: .6; font-size: .82em; }
 .rpgib-box .rpgib-edit-actions { display: flex; gap: 8px; margin-top: 4px; }
 
 /* settings: custom fields rows */
@@ -115,7 +127,7 @@
 @keyframes rpgib-spin { to { transform: rotate(360deg); } }
 
 /* the whole card dims a little, so it is clear the contents are being replaced */
-.rpgib-box.rpgib-busy { opacity: .6; transition: opacity .2s; }
+.rpgib-box.rpgib-busy { opacity: .6; transition: opacity .2s ease; }
 
 /* real-time mode: what the character is given, shown as-is */
 .rpg-infobox-settings .rpgib-preview {
@@ -136,32 +148,292 @@
 .rpgib-box .rpgib-retry { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 3px 10px; font-size: .85em; width: auto; }
 
 /* an older card folded into one line: title, then date · time · place; a click opens it */
-.mes .rpgib-box.rpgib-folded { padding: 7px 14px; margin: 2px 0 10px; animation: none; }
+.mes .rpgib-box.rpgib-folded { padding: 7px 14px; margin: 2px 0 10px; }
 .rpgib-box .rpgib-foldhead { justify-content: flex-start; gap: 10px; padding: 0; cursor: pointer; min-width: 0; }
 .rpgib-box .rpgib-foldhead .rpgib-title { flex: none; font-size: .92em; opacity: .85; }
-.rpgib-box .rpgib-foldline { flex: 1; min-width: 0; font-size: .86em; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rpgib-box .rpgib-chev { flex: none; font-size: .7em; opacity: .4; transition: opacity .15s; }
-.rpgib-box .rpgib-foldhead:hover .rpgib-chev, .rpgib-box .rpgib-foldhead:focus-visible .rpgib-chev { opacity: .85; }
+.rpgib-box .rpgib-foldline { flex: 1; min-width: 0; font-size: .86em; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rpgib-box .rpgib-chev { flex: none; font-size: .7em; opacity: .45; transition: opacity .15s ease, transform .18s ease; }
+.rpgib-box .rpgib-foldhead:hover .rpgib-chev, .rpgib-box .rpgib-foldhead:focus-visible .rpgib-chev { opacity: .9; }
 .rpgib-box .rpgib-foldhead:focus-visible { outline: 1px solid var(--ib-accent); outline-offset: 3px; border-radius: 6px; }
 /* the card still being written can be stopped */
 .rpgib-box .rpgib-stop { display: inline-flex; align-items: center; gap: 5px; margin: 0 0 0 auto; padding: 2px 9px; font-size: .8em; width: auto; font-style: normal; opacity: .9; }
 
 /* settings in framed groups, as in RPG Vitals */
-.rpg-infobox-settings .tsx-frame { margin: 8px 0; border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, .15)); border-radius: 8px; padding: 8px 10px 10px; background: rgba(0, 0, 0, .12); }
+.rpg-infobox-settings .tsx-frame { margin: 8px 0; border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, .15)); border-radius: 10px; padding: 8px 10px 10px; background: rgba(0, 0, 0, .12); }
 .rpg-infobox-settings .tsx-frame > h4.tsx-framehead { margin: 0 0 6px; padding: 0; font-size: 1em; font-weight: 700; opacity: .92; border: 0; }
 .rpg-infobox-settings .tsx-frame > *:last-child { margin-bottom: 0; }
 
 /* a drawer inside the settings, framed like the groups around it */
-.rpg-infobox-settings .tsx-subframe { margin: 8px 0; border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, .15)); border-radius: 8px; background: rgba(0, 0, 0, .12); }
-.rpg-infobox-settings .tsx-subframe > .inline-drawer-header { background: none !important; border: 0 !important; box-shadow: none; padding: 8px 10px !important; margin: 0 !important; min-height: 0; border-radius: 8px; }
+.rpg-infobox-settings .tsx-subframe { margin: 8px 0; border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, .15)); border-radius: 10px; background: rgba(0, 0, 0, .12); }
+.rpg-infobox-settings .tsx-subframe > .inline-drawer-header { background: none !important; border: 0 !important; box-shadow: none; padding: 8px 10px !important; margin: 0 !important; min-height: 0; border-radius: 10px; }
 .rpg-infobox-settings .tsx-subframe > .inline-drawer-header b, .rpg-infobox-settings .tsx-subframe > .inline-drawer-header span { font-weight: 700; }
 .rpg-infobox-settings .tsx-subframe > .inline-drawer-header .inline-drawer-icon { font-size: 1em; opacity: .65; }
 .rpg-infobox-settings .tsx-subframe > .inline-drawer-content { padding: 0 10px 10px; }
 .rpg-infobox-settings .tsx-subframe .tsx-frame { background: rgba(0, 0, 0, .08); }
 
+/* ---- custom rounded dropdowns (.rpgib-pick) ---- */
+.rpgib-pick {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    vertical-align: middle;
+}
+.rpgib-pick.full { display: flex; flex: 1 1 auto; width: 100%; }
+.rpgib-pick.is-disabled { opacity: .55; }
+.rpgib-pick-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    pointer-events: none !important;
+}
+.rpgib-pick-btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 32px;
+    padding: 6px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, .22));
+    background: linear-gradient(var(--SmartThemeBlurTintColor, #1e212a), var(--SmartThemeBlurTintColor, #1e212a)), var(--rpgib-pick-base, #1c1f28);
+    color: var(--SmartThemeBodyColor, #eceef4);
+    font-family: inherit;
+    font-size: .92em;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s ease, opacity .15s ease;
+}
+.rpgib-pick-btn:hover:not(:disabled),
+.rpgib-pick-btn.open {
+    border-color: var(--SmartThemeQuoteColor, #6ea8ff);
+}
+.rpgib-pick-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 65%, transparent);
+    outline-offset: 1px;
+}
+.rpgib-pick-btn:disabled { cursor: default; }
+.rpgib-pick-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.rpgib-pick-chev {
+    flex: none;
+    font-size: .78em;
+    opacity: .75;
+    transition: transform .18s cubic-bezier(.22, 1, .36, 1), opacity .15s ease;
+}
+.rpgib-pick-btn.open .rpgib-pick-chev {
+    transform: rotate(180deg);
+    opacity: 1;
+}
+.rpgib-pick-pop {
+    position: fixed;
+    z-index: 2147483200;
+    box-sizing: border-box;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, .24));
+    /* a solid base under the theme's tint: many themes make the tint see-through */
+    background: linear-gradient(var(--SmartThemeBlurTintColor, #1c1f28), var(--SmartThemeBlurTintColor, #1c1f28)), var(--rpgib-pick-base, #1c1f28);
+    color: var(--SmartThemeBodyColor, #eceef4);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04) inset;
+    animation: rpgib-pop-in .15s cubic-bezier(.22, 1, .36, 1);
+    will-change: opacity, transform;
+}
+@keyframes rpgib-pop-in {
+    from { opacity: 0; transform: translateY(-4px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.rpgib-pick-opt {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    margin: 1px 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: .92em;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .12s ease;
+}
+.rpgib-pick-opt:hover:not(:disabled),
+.rpgib-pick-opt:focus-visible {
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 18%, transparent);
+    outline: none;
+}
+.rpgib-pick-opt.active {
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 28%, transparent);
+    color: var(--SmartThemeBodyColor, #f4f7ff);
+    font-weight: 600;
+}
+.rpgib-pick-opt:disabled { opacity: .45; cursor: default; }
+.rpgib-pick-opt small { color: inherit; }
+
+/* ---- styled checkboxes ---- */
+.rpg-infobox-settings input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    position: relative !important;
+    flex: none !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    border-radius: 5px !important;
+    border: 1.5px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, .36)) !important;
+    background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #1c1f26) 85%, #12141a) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    display: inline-grid !important;
+    place-content: center !important;
+    cursor: pointer;
+    transition: background-color .14s ease, border-color .14s ease;
+}
+.rpg-infobox-settings input[type="checkbox"]::before {
+    content: none !important;
+    display: none !important;
+}
+.rpg-infobox-settings input[type="checkbox"]::after {
+    content: "" !important;
+    display: block !important;
+    width: 8px;
+    height: 4.5px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    background: transparent !important;
+    transform: translateY(-1px) rotate(-45deg) scale(0);
+    transition: transform .12s ease;
+}
+.rpg-infobox-settings input[type="checkbox"]:checked {
+    background: var(--SmartThemeQuoteColor, #4b8bf5) !important;
+    border-color: var(--SmartThemeQuoteColor, #4b8bf5) !important;
+}
+.rpg-infobox-settings input[type="checkbox"]:checked::after {
+    transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+.rpg-infobox-settings input[type="checkbox"]:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 65%, transparent);
+    outline-offset: 2px;
+}
+
+/* ---- styled range sliders ---- */
+.rpg-infobox-settings input[type="range"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    height: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: color-mix(in srgb, var(--SmartThemeBodyColor, #e6e6e6) 22%, transparent) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    outline: none;
+    cursor: pointer;
+}
+.rpg-infobox-settings input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 50% !important;
+    border: 2px solid #1e212a !important;
+    background: var(--SmartThemeQuoteColor, #6ea8ff) !important;
+    background-image: none !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .45) !important;
+    transition: transform .12s ease;
+}
+.rpg-infobox-settings input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+.rpg-infobox-settings input[type="range"]::-moz-range-thumb {
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 50% !important;
+    border: 2px solid #1e212a !important;
+    background: var(--SmartThemeQuoteColor, #6ea8ff) !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .45) !important;
+}
+.rpg-infobox-settings input[type="range"]:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 65%, transparent);
+    outline-offset: 2px;
+}
+
+/* ---- thin themed scrollbars ---- */
+.rpg-infobox-settings .rpgib-preview,
+.rpg-infobox-settings textarea.text_pole,
+.rpgib-pick-pop,
+.rpgib-box textarea {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 45%, transparent) transparent;
+}
+.rpg-infobox-settings .rpgib-preview::-webkit-scrollbar,
+.rpg-infobox-settings textarea.text_pole::-webkit-scrollbar,
+.rpgib-pick-pop::-webkit-scrollbar,
+.rpgib-box textarea::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.rpg-infobox-settings .rpgib-preview::-webkit-scrollbar-track,
+.rpg-infobox-settings textarea.text_pole::-webkit-scrollbar-track,
+.rpgib-pick-pop::-webkit-scrollbar-track,
+.rpgib-box textarea::-webkit-scrollbar-track {
+    background: transparent;
+}
+.rpg-infobox-settings .rpgib-preview::-webkit-scrollbar-thumb,
+.rpg-infobox-settings textarea.text_pole::-webkit-scrollbar-thumb,
+.rpgib-pick-pop::-webkit-scrollbar-thumb,
+.rpgib-box textarea::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 45%, transparent);
+}
+.rpg-infobox-settings .rpgib-preview::-webkit-scrollbar-thumb:hover,
+.rpg-infobox-settings textarea.text_pole::-webkit-scrollbar-thumb:hover,
+.rpgib-pick-pop::-webkit-scrollbar-thumb:hover,
+.rpgib-box textarea::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 70%, transparent);
+}
+
+/* ---- reduced motion ---- */
 @media (prefers-reduced-motion: reduce) {
     .mes .rpgib-box,
+    .mes .rpgib-box.rpgib-enter,
+    .rpgib-box .rpgib-body-enter,
+    .rpgib-pick-pop,
     .rpgib-regenbtn.rpgib-spinning i {
         animation: none !important;
     }
+    .rpgib-pick-chev,
+    .rpgib-box .rpgib-chev,
+    .rpgib-box .rpgib-editbtn,
+    .rpgib-box .rpgib-regenbtn,
+    .rpgib-box .rpgib-backbtn,
+    .rpgib-box .rpgib-foldbtn {
+        transition: none !important;
+    }
 }
+
+/* a card opening or folding by hand */
+.rpgib-box.rpgib-gliding { overflow: hidden; }
