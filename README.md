@@ -42,7 +42,15 @@ A compact **scene card** shown at the **top of every character message**: date a
 5. Open a chat and send a message — a card appears at the top of each reply. (Older replies without a card get a **Make the Scene Card** button inside their message menu.)
 
 ---
+### 💡 Tested Models
 
+| Role | Model |
+| :--- | :--- |
+| **Extension (cloud)** | `gemma-4-31B-it` |
+| **Extension (local)** | `Gemma-4-26B-A4B-StyleTune-V2.Q4_K_S` |
+| **Main roleplay / story** | `Gemini 3.1 Pro`, `Gemini Hydrogen`, `GLM 5.2` |
+
+---
 ## 🃏 Scene Card in Chat
 
 ![Scene Card in chat](screenshots/en/02-scene-card-chat.png)
