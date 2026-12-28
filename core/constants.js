@@ -37,6 +37,30 @@ export const OPENING_PROMPT_RU =
 Выбери ОДНУ правдоподобную дату — день недели, месяц, число и год, подходящий эпохе и миру, — и промежуток времени, подходящий происходящему. Если в тексте что-то из этого названо, бери ровно это.
 Никогда не оставляй дату и время пустыми. Не объясняй выбор.`;
 
+export const HOLIDAY_POOL_PROMPT_RU =
+`Ты придумываешь внутриигровые праздники и местные традиции для мира ролевой игры. Опирайся на эпоху, страну и быт из описания персонажей, сценария и лорбука ниже:
+- Если мир реалистичный или исторический — используй реальные или правдоподобные местные события этой эпохи (ярмарка, сочельник, день сбора урожая, городской бал, вечер костров и т. п.), а не выдуманный фэнтези-пафос.
+- Избегай абстрактных поэтичных названий вроде «Праздник тишины» или «Ночь серебряного света».
+- Для каждого праздника ОБЯЗАТЕЛЬНО напиши конкретную короткую традицию в поле note (4–8 слов: что именно люди делают, едят, дарят или куда идут).
+Придумай по 2–3 праздника на каждый сезон (winter, spring, summer, autumn). Верни ТОЛЬКО валидный JSON без пояснений и markdown-рамок:
+{"winter":[{"emoji":"🏮","name":"День фонарей","note":"запускают бумажные фонарики на воду и пьют горячий сидр"}],"spring":[...],"summer":[...],"autumn":[...]}
+Пиши на русском языке.`;
+
+export const HOLIDAY_POOL_PROMPT_EN =
+`You create in-world holidays and local customs for a roleplay setting, strictly matching the era, place, and everyday life from the characters, scenario, and lorebook below:
+- If the setting is realistic or historical, use grounded real or plausible local events of that era (street fair, harvest market, charity ball, bonfire night, feast day, etc.) — NOT vague fantasy poetry.
+- Avoid abstract poetic names like "Harvest of Stillness", "Renewal of Breath", or "Feast of Silver Light".
+- For every holiday, include a concrete note (4–8 words describing what people actually do, eat, gift, or attend).
+Create 2–3 holidays per season (winter, spring, summer, autumn). Return ONLY valid JSON with no code fences or commentary:
+{"winter":[{"emoji":"🏮","name":"Lantern Night","note":"float paper lanterns on the water and drink spiced cider"}],"spring":[...],"summer":[...],"autumn":[...]}
+Write in English.`;
+
+export const HOLIDAY_ONE_PROMPT_RU =
+`Придумай ОДИН конкретный внутриигровой праздник или местное событие для сезона «{season}» (дата: {date}, погода: {weather}) строго в духе эпохи и мира сцены. Без абстрактной поэзии — укажи конкретное действие/традицию (4–8 слов: что люди делают, едят или куда идут). Верни ТОЛЬКО JSON: {"emoji":"🏮","name":"2–4 слова","note":"4–8 слов, что делают"}. На русском языке.`;
+
+export const HOLIDAY_ONE_PROMPT_EN =
+`Invent ONE concrete in-world holiday or local event for {season} (date: {date}, weather: {weather}) strictly matching the era and setting. No abstract poetry — include a concrete tradition in note (4–8 words on what people actually do, eat, or attend). Return ONLY JSON: {"emoji":"🏮","name":"2–4 words","note":"4–8 words on what people do"}. In English.`;
+
 export const defaultSettings = {
     enabled: false,
     baseUrl: 'https://openrouter.ai/api/v1',
@@ -81,6 +105,15 @@ export const defaultSettings = {
     realUnits: 'metric',   // metric | imperial
     realGap: true,         // tell the character how long the pause before her message was
     cardWhen: 'after',     // after: the card reads the reply (as always) · before: it is made from your message and goes to the bot with it
+    // Holidays & special dates (per-chat manual dates + seasonal pool + smart dice)
+    holidaysEnabled: false,
+    holidayChance: 7,
+    holidayCooldown: 6,
+    holidayQuietBefore: 2,
+    holidayHintBefore: true,
+    holidayScanCard: true,
+    holidayScanLore: true,
+    holidayScanScene: false,
 };
 
 /* Examples, added once and left switched off. They are there to show what a custom

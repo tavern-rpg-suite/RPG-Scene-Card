@@ -7,6 +7,7 @@ import { t, tr } from '../locales/i18n.js';
 import { realWeatherLineSync } from './api.js';
 import { applyWeather, clearWeather } from '../features/weather.js';
 import { weatherText, cachedWeather, nowParts, formatGap } from '../features/realtime.js';
+import { todayHolidayForDate, tomorrowHolidayHint } from '../features/holidays.js';
 
 /** Repaint the atmosphere from the newest card in this chat. */
 export function syncWeather() {
@@ -50,7 +51,13 @@ export function latestBoxText(given) {
         const d = given || chat[i]?.extra?.rpg_info_box;
         if (d) {
             const lines = [];
-            if (s.showDate && (d.date || d.weather)) lines.push(`Date: ${[d.date, d.weather].filter(Boolean).join(' | ')}`);
+            if (s.showDate && (d.date || d.weather || d.holiday)) {
+                lines.push(`Date: ${[d.date, d.weather, d.holiday].filter(Boolean).join(' | ')}`);
+            }
+            if (s.holidaysEnabled && s.holidayHintBefore && d.date) {
+                const hint = tomorrowHolidayHint(d.date, s.language);
+                if (hint) lines.push(hint);
+            }
             if (s.showTime && d.time) lines.push(`Time: ${d.time}`);
             if (s.showLocation && d.location) lines.push(`Location: ${mapMovedRoom() || d.location}`);
             // The switch was honoured in the prompt, the card, the form and the save —
@@ -71,7 +78,12 @@ export function realInjectionText(given) {
     const s = state.settings;
     const lines = [];
     const n = nowParts(s.language);
-    lines.push(`${tr('r_now')}: ${n.date}, ${n.time}.`);
+    const realHol = todayHolidayForDate(n.date) || (given?.holiday || '');
+    lines.push(`${tr('r_now')}: ${n.date}, ${n.time}${realHol ? ' | ' + realHol : ''}.`);
+    if (s.holidaysEnabled && s.holidayHintBefore) {
+        const hint = tomorrowHolidayHint(n.date, s.language);
+        if (hint) lines.push(hint);
+    }
     const w = s.realWeather && s.realPlace ? cachedWeather(s.realPlace, s.realUnits) : null;
     if (w) lines.push(`${t('r_wx')}${s.language === 'ru' ? ' — ' : ' in '}${s.realPlace.name}: ${weatherText(w, s.language, s.realUnits)}.`);
     if (s.realGap) {
@@ -112,9 +124,11 @@ export function realBridge() {
     const d = rpgSceneLatestData() || {};
     const w = s.realWeather && s.realPlace ? cachedWeather(s.realPlace, s.realUnits) : null;
     const label = `${n.date} · ${n.time}`;
+    const hol = todayHolidayForDate(n.date) || d.holiday || null;
     return {
         label, timeLabel: label, date: n.date, time: n.time,
         weather: w ? weatherText(w, s.language, s.realUnits) : (d.weather || null),
+        holiday: hol,
         location: d.location || null, day: n.day,
         characters: Array.isArray(d.characters) ? d.characters : [],
         level: d.level || null, real: true, raw: d,
@@ -134,7 +148,7 @@ export function installBridge() {
             return {
                 label, timeLabel: label,
                 date: d.date || null, time: d.time || null,
-                weather: d.weather || null, location: d.location || null,
+                weather: d.weather || null, holiday: d.holiday || null, location: d.location || null,
                 day: rpgSceneDayNumber(d.date),
                 characters: Array.isArray(d.characters) ? d.characters : [],
                 // The built-in level UI is gone, but the field stays in the bridge: whatever

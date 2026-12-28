@@ -41,10 +41,23 @@ export function rowHtml(emoji, html) {
 
 /* A card above the newest reply: one line — title, date, time, place — and nothing else in the
    page until it is opened. A long chat keeps dozens of cards, and every full one is rows of DOM. */
+function splitHolidayParts(raw) {
+    const text = String(raw || '').trim();
+    const m = /^([\s\S]*?)\s+(\([^()]+\))$/.exec(text);
+    return m ? { head: m[1].trim(), note: m[2] } : { head: text, note: '' };
+}
+
+function holidayHtml(raw) {
+    const { head, note } = splitHolidayParts(raw);
+    if (!head) return '';
+    return `<span class="rpgib-holiday">${escapeHtml(head)}</span>${note ? ` <span class="rpgib-holiday-note">${escapeHtml(note)}</span>` : ''}`;
+}
+
 export function boxFoldedHtml(data) {
     const s = state.settings;
     const bits = [];
     if (s.showDate && data.date) bits.push(escapeHtml(data.date));
+    if (s.showDate && data.holiday) bits.push(escapeHtml(splitHolidayParts(data.holiday).head));
     if (s.showTime && data.time) bits.push(escapeHtml(data.time));
     if (s.showLocation && data.location) bits.push('📍 ' + escapeHtml(data.location));
     return `<div class="rpgib-head rpgib-foldhead" role="button" tabindex="0">
@@ -57,10 +70,11 @@ export function boxFoldedHtml(data) {
 export function boxViewHtml(data, canBack = false, canFold = false) {
     const s = state.settings;
     const rows = [];
-    if (s.showDate && (data.date || data.weather)) {
+    if (s.showDate && (data.date || data.weather || data.holiday)) {
         const parts = [];
         if (data.date) parts.push(escapeHtml(data.date));
         if (data.weather) parts.push(escapeHtml(data.weather));
+        if (data.holiday) parts.push(holidayHtml(data.holiday));
         rows.push(rowHtml('🗓️', parts.join(' &nbsp;|&nbsp; ')));
     }
     if (s.showTime && data.time) rows.push(rowHtml('⏳', escapeHtml(data.time)));
@@ -115,7 +129,13 @@ export function field(labelKey, id, val) {
 export function boxEditHtml(data) {
     const s = state.settings;
     let f = '';
-    if (s.showDate) { f += field('f_date', 'date', data.date || ''); f += `<label class="rpgib-f"><span>🌦️</span><input type="text" data-k="weather" value="${escapeHtml(data.weather || '')}"></label>`; }
+    if (s.showDate) {
+        f += field('f_date', 'date', data.date || '');
+        f += `<label class="rpgib-f"><span>🌦️</span><input type="text" data-k="weather" value="${escapeHtml(data.weather || '')}"></label>`;
+        if (s.holidaysEnabled || data.holiday) {
+            f += `<label class="rpgib-f"><span>🎉</span><input type="text" data-k="holiday" value="${escapeHtml(data.holiday || '')}" placeholder="${escapeHtml(t('holPh'))}"></label>`;
+        }
+    }
     if (s.showTime) f += field('f_time', 'time', data.time || '');
     if (s.showLocation) f += field('f_loc', 'location', data.location || '');
     if (s.showCharacters) {
@@ -260,7 +280,7 @@ export function renderInfoBox(messageId, data, isLoading = false, isError = fals
             const fields = Array.from(box.querySelectorAll('[data-k]'));
             const q = k => fields.find(el => el.dataset.k === k) || null;
             const setv = (k) => { const el = q(k); if (el) d[k] = el.value; };
-            ['date', 'weather', 'time', 'location'].forEach(setv);
+            ['date', 'weather', 'holiday', 'time', 'location'].forEach(setv);
             if (s.showCharacters && q('characters')) d.characters = parseChars(q('characters').value);
             (s.customFields || []).filter(c => c.enabled && c.id).forEach(c => {
                 const el = q('cf_' + c.id); if (el) { d.custom = d.custom || {}; d.custom[c.id] = el.value; }

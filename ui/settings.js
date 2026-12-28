@@ -1,8 +1,24 @@
 import { defaultSettings, DEFAULT_PROMPT_EN, DEFAULT_PROMPT_RU, OPENING_PROMPT_EN, OPENING_PROMPT_RU } from '../core/constants.js';
-import { state, isReal, saveSettings, sanitizeCustomFields, sanitizeRealPlace } from '../core/state.js';
+import { state, isReal, saveSettings, sanitizeCustomFields, sanitizeRealPlace, sanitizeHolidaySettings } from '../core/state.js';
 import { escapeHtml } from '../core/utils.js';
 import { t } from '../locales/i18n.js';
 import { geocode, placeLabel, getWeather } from '../features/realtime.js';
+import { apiKey, explainError } from '../core/api.js';
+import {
+    SEASONS,
+    getHolidayMeta,
+    saveHolidayMeta,
+    addManualHoliday,
+    updateManualHoliday,
+    removeManualHoliday,
+    addBasicHolidays,
+    addPoolHoliday,
+    updatePoolHoliday,
+    removePoolHoliday,
+    clearPoolHolidays,
+    pinPoolHolidayToDate,
+    generateWorldHolidays,
+} from '../features/holidays.js';
 import { syncWeather, realInjectionText, updateContextInjection } from '../core/bridge.js';
 import { rerenderAll, rerenderAllDebounced, syncMenuButtons } from './renderer.js';
 import { enhanceSelects, syncPick, closeOpenPick } from './picks.js';
@@ -112,6 +128,51 @@ export function settingsHtml() {
             </div>
             <label class="checkbox_label"><input type="checkbox" id="rpgib-wx-themes"> <span data-i18n="wxThemes"></span></label>
             <label class="checkbox_label"><input type="checkbox" id="rpgib-wx-motion"> <span data-i18n="wxMotion"></span></label>
+            <hr class="sysHR"><h4 class="rpgib-hol-head-toggle" id="rpgib-hol-head" role="button" tabindex="0" aria-expanded="true"><span>🎉 <span data-i18n="holTitle"></span></span><i class="fa-solid fa-chevron-down rpgib-hol-chev"></i></h4>
+            <label class="checkbox_label"><input type="checkbox" id="rpgib-hol-enabled"> <b data-i18n="holOn"></b></label>
+            <div class="rpgib-hint" data-i18n="holHint"></div>
+            <div id="rpgib-hol-body" class="rpgib-hol-body" style="display:none;">
+                <div class="rpgib-hol-chance-wrap">
+                    <div class="rpgib-hol-chance-head">
+                        <label for="rpgib-hol-chance" data-i18n="holChance"></label>
+                        <span id="rpgib-hol-chance-val"></span>
+                    </div>
+                    <input type="range" id="rpgib-hol-chance" min="0" max="20" step="1">
+                </div>
+                <div class="rpgib-hol-nums">
+                    <label class="rpgib-hol-num"><span data-i18n="holCooldown"></span><input type="number" id="rpgib-hol-cooldown" class="text_pole" min="0" max="30"></label>
+                    <label class="rpgib-hol-num"><span data-i18n="holQuiet"></span><input type="number" id="rpgib-hol-quiet" class="text_pole" min="0" max="7"></label>
+                </div>
+                <label class="checkbox_label margin-t-10"><input type="checkbox" id="rpgib-hol-hint-before"> <span data-i18n="holHintBefore"></span></label>
+                <div class="rpgib-hol-subhead" data-i18n="holScanTitle"></div>
+                <label class="checkbox_label"><input type="checkbox" id="rpgib-hol-scan-card"> <span data-i18n="holScanCard"></span></label>
+                <label class="checkbox_label"><input type="checkbox" id="rpgib-hol-scan-lore"> <span data-i18n="holScanLore"></span></label>
+                <label class="checkbox_label"><input type="checkbox" id="rpgib-hol-scan-scene"> <span data-i18n="holScanScene"></span></label>
+                <div class="rpgib-hol-actions">
+                    <button type="button" class="menu_button menu_button_icon" id="rpgib-hol-gen"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="holGenBtn"></span></button>
+                    <button type="button" class="menu_button menu_button_icon" id="rpgib-hol-basic"><i class="fa-solid fa-calendar-plus"></i> <span data-i18n="holBasicBtn"></span></button>
+                </div>
+                <details class="rpgib-hol-fold" id="rpgib-hol-manual-wrap" open>
+                    <summary><span data-i18n="holManualTitle"></span><span class="rpgib-hol-sum-right"><span id="rpgib-hol-manual-count" class="rpgib-hol-badge">0</span><i class="fa-solid fa-chevron-down rpgib-hol-chev"></i></span></summary>
+                    <div class="rpgib-hol-fold-body">
+                        <div id="rpgib-hol-manual-list" class="rpgib-hol-list"></div>
+                        <div class="rpgib-hol-add rpgib-hol-manual-grid">
+                            <div class="rpgib-hol-meta-line">
+                                <input type="text" id="rpgib-hol-add-emoji" class="text_pole rpgib-hol-emoji" value="🎉" maxlength="12" data-i18n-ph="ph_emoji">
+                                <input type="number" id="rpgib-hol-add-day" class="text_pole rpgib-hol-day" min="1" max="31" value="1" data-i18n-ph="holDayPh">
+                                <select id="rpgib-hol-add-month" class="text_pole rpgib-hol-month"></select>
+                                <button type="button" class="menu_button rpgib-hol-plus" id="rpgib-hol-add-btn" data-i18n-title="holAddTitle"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <input type="text" id="rpgib-hol-add-name" class="text_pole rpgib-hol-name-full" maxlength="100" data-i18n-ph="holNamePh">
+                            <input type="text" id="rpgib-hol-add-note" class="text_pole rpgib-hol-note" maxlength="140" data-i18n-ph="holNotePh">
+                        </div>
+                    </div>
+                </details>
+                <details class="rpgib-hol-fold rpgib-hol-pool-wrap" id="rpgib-hol-pool-wrap">
+                    <summary><span data-i18n="holPoolTitle"></span><span class="rpgib-hol-sum-right"><span id="rpgib-hol-pool-count" class="rpgib-hol-badge">0</span><i class="fa-solid fa-chevron-down rpgib-hol-chev"></i></span></summary>
+                    <div id="rpgib-hol-pool-body" class="rpgib-hol-pool-body"></div>
+                </details>
+            </div>
             <hr class="sysHR"><h4>🧩 <span data-i18n="fields"></span></h4>
             <label class="checkbox_label"><input type="checkbox" id="rpgib-f-date"> <span data-i18n="f_date"></span></label>
             <label class="checkbox_label"><input type="checkbox" id="rpgib-f-time"> <span data-i18n="f_time"></span></label>
@@ -154,6 +215,7 @@ export function depthLock() {
 export function applyI18n(root) {
     root.find('[data-i18n]').each(function () { this.textContent = t(this.getAttribute('data-i18n')); });
     root.find('[data-i18n-ph]').each(function () { this.setAttribute('placeholder', t(this.getAttribute('data-i18n-ph'))); });
+    root.find('[data-i18n-title]').each(function () { this.setAttribute('title', t(this.getAttribute('data-i18n-title'))); });
     root.find('select').each(function () { syncPick(this); });
     depthLock();
 }
@@ -207,6 +269,7 @@ export function importSettings(file) {
             next.dynamicPrompt = true;
             next.customFields = sanitizeCustomFields(next.customFields);
             next.realPlace = sanitizeRealPlace(next.realPlace);
+            sanitizeHolidaySettings(next);
             if (next.cardWhen !== 'before') next.cardWhen = 'after';
             state.settings = next;
             state.lastNewest = -1;
@@ -358,6 +421,7 @@ export function setupUI() {
         flushSave();
         applyI18n(root);
         renderCustomList();
+        refreshHolidaysUI();
         showPlace();
         refreshRealPreview(false);
         $('#rpgib-temp-val').text(state.settings.temperature);
@@ -424,7 +488,406 @@ export function setupUI() {
     });
 
     setupRealUI(root);
+    setupHolidaysUI();
     renderCustomList();
     applyI18n(root);
     enhanceSelects(root[0]);
+}
+
+/* ===================== HOLIDAYS UI (1.7.0) ===================== */
+const SEASON_META = [
+    { key: 'winter', emoji: '❄️', labelKey: 'holSeasonWinter' },
+    { key: 'spring', emoji: '🌸', labelKey: 'holSeasonSpring' },
+    { key: 'summer', emoji: '☀️', labelKey: 'holSeasonSummer' },
+    { key: 'autumn', emoji: '🍂', labelKey: 'holSeasonAutumn' },
+];
+
+function fillMonthSelect(sel, selectedMonth = 1) {
+    if (!sel) return;
+    sel.innerHTML = '';
+    for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement('option');
+        opt.value = String(m);
+        opt.textContent = t('m' + m);
+        if (m === Number(selectedMonth)) opt.selected = true;
+        sel.appendChild(opt);
+    }
+    syncPick(sel);
+}
+
+function updateHolidayChanceLabel() {
+    const v = Number(state.settings.holidayChance ?? 7);
+    $('#rpgib-hol-chance-val').text(v <= 0 ? t('holOff') : `${v}%`);
+}
+
+const openSeasons = new Set();
+let holBodyCollapsed = false;
+
+function syncHolidayBodyVisibility() {
+    const show = !!state.settings.holidaysEnabled && !holBodyCollapsed;
+    $('#rpgib-hol-body').toggle(show);
+    const head = document.getElementById('rpgib-hol-head');
+    if (head) head.setAttribute('aria-expanded', show ? 'true' : 'false');
+}
+
+function renderManualHolidayList() {
+    const box = document.getElementById('rpgib-hol-manual-list');
+    const badge = document.getElementById('rpgib-hol-manual-count');
+    if (!box) return;
+    const meta = getHolidayMeta();
+    if (badge) badge.textContent = String(meta.manual.length);
+    box.innerHTML = '';
+    if (!meta.manual.length) {
+        const empty = document.createElement('div');
+        empty.className = 'rpgib-hint rpgib-hol-empty';
+        empty.textContent = t('holManualEmpty');
+        box.appendChild(empty);
+        return;
+    }
+    meta.manual.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'rpgib-hol-row rpgib-hol-manual-grid';
+        row.innerHTML = `
+            <div class="rpgib-hol-meta-line">
+                <input type="text" class="text_pole rpgib-hol-emoji" maxlength="12" value="${escapeHtml(item.emoji || '🎉')}" title="${escapeHtml(t('ph_emoji'))}">
+                <input type="number" class="text_pole rpgib-hol-day" min="1" max="31" value="${escapeHtml(item.day)}" title="${escapeHtml(t('holDayPh'))}">
+                <select class="text_pole rpgib-hol-month"></select>
+                <button type="button" class="menu_button rpgib-hol-del" title="${escapeHtml(t('remove'))}"><i class="fa-solid fa-trash"></i></button>
+            </div>
+            <input type="text" class="text_pole rpgib-hol-name rpgib-hol-name-full" maxlength="100" value="${escapeHtml(item.name || '')}" placeholder="${escapeHtml(t('holNamePh'))}">
+            <input type="text" class="text_pole rpgib-hol-note" maxlength="140" value="${escapeHtml(item.note || '')}" placeholder="${escapeHtml(t('holNotePh'))}">
+        `;
+        const emojiIn = row.querySelector('.rpgib-hol-emoji');
+        const dayIn = row.querySelector('.rpgib-hol-day');
+        const monSel = row.querySelector('.rpgib-hol-month');
+        const nameIn = row.querySelector('.rpgib-hol-name');
+        const noteIn = row.querySelector('.rpgib-hol-note');
+        fillMonthSelect(monSel, item.month);
+        const commit = () => {
+            const nextName = String(nameIn.value || '').trim();
+            if (!nextName) { nameIn.value = item.name; return; }
+            const updated = updateManualHoliday(item.id, {
+                emoji: emojiIn.value,
+                day: parseInt(dayIn.value, 10) || 1,
+                month: parseInt(monSel.value, 10) || 1,
+                name: nextName,
+                note: noteIn.value,
+            });
+            if (updated) {
+                dayIn.value = String(updated.day);
+                updateContextInjection();
+            }
+        };
+        emojiIn.addEventListener('change', commit);
+        dayIn.addEventListener('change', commit);
+        monSel.addEventListener('change', commit);
+        nameIn.addEventListener('change', commit);
+        noteIn.addEventListener('change', commit);
+        row.querySelector('.rpgib-hol-del').addEventListener('click', () => {
+            removeManualHoliday(item.id);
+            renderManualHolidayList();
+            updateContextInjection();
+        });
+        box.appendChild(row);
+    });
+    enhanceSelects(box);
+}
+
+const SEASON_DEFAULT_DATE = {
+    winter: { day: 21, month: 12 },
+    spring: { day: 15, month: 4 },
+    summer: { day: 15, month: 7 },
+    autumn: { day: 15, month: 10 },
+};
+
+function renderPoolHolidayList() {
+    const body = document.getElementById('rpgib-hol-pool-body');
+    const badge = document.getElementById('rpgib-hol-pool-count');
+    if (!body) return;
+    const meta = getHolidayMeta();
+    const total = SEASONS.reduce((acc, k) => acc + meta.pool[k].length, 0);
+    if (badge) badge.textContent = String(total);
+    body.innerHTML = '';
+
+    if (total === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'rpgib-hint rpgib-hol-empty';
+        empty.textContent = t('holPoolEmpty');
+        body.appendChild(empty);
+    }
+
+    const hasUsed = SEASONS.some(k => meta.pool[k].some(x => x.used));
+    if (total > 0) {
+        const topRow = document.createElement('div');
+        topRow.className = 'rpgib-hol-pool-top';
+        if (hasUsed) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'menu_button rpgib-hol-reset-used';
+            btn.innerHTML = `<i class="fa-solid fa-rotate-left"></i> <span>${escapeHtml(t('holResetUsed'))}</span>`;
+            btn.addEventListener('click', () => {
+                const m = getHolidayMeta();
+                SEASONS.forEach(k => m.pool[k].forEach(x => { x.used = false; }));
+                saveHolidayMeta(m);
+                renderPoolHolidayList();
+            });
+            topRow.appendChild(btn);
+        }
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'menu_button rpgib-hol-reset-used rpgib-hol-clear-pool';
+        clearBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i> <span>${escapeHtml(t('holClearPool'))}</span>`;
+        clearBtn.addEventListener('click', () => {
+            clearPoolHolidays();
+            renderPoolHolidayList();
+            window.toastr?.info?.(t('holClearDone'));
+        });
+        topRow.appendChild(clearBtn);
+        body.appendChild(topRow);
+    }
+
+    SEASON_META.forEach(({ key, emoji, labelKey }) => {
+        const sec = document.createElement('details');
+        sec.className = 'rpgib-hol-season';
+        sec.dataset.season = key;
+        if (openSeasons.has(key)) sec.open = true;
+        sec.addEventListener('toggle', () => {
+            if (sec.open) openSeasons.add(key);
+            else openSeasons.delete(key);
+        });
+        const list = meta.pool[key] || [];
+        const head = document.createElement('summary');
+        head.className = 'rpgib-hol-season-head';
+        head.innerHTML = `<span>${emoji} ${escapeHtml(t(labelKey))}</span><span class="rpgib-hol-sum-right"><span class="rpgib-hol-badge">${list.length}</span><i class="fa-solid fa-chevron-down rpgib-hol-chev"></i></span>`;
+        sec.appendChild(head);
+
+        const seasonBody = document.createElement('div');
+        seasonBody.className = 'rpgib-hol-season-body';
+        list.forEach(item => {
+            const row = document.createElement('div');
+            row.className = `rpgib-hol-row rpgib-hol-pool-card${item.used ? ' is-used' : ''}`;
+            row.innerHTML = `
+                <div class="rpgib-hol-meta-line">
+                    <input type="text" class="text_pole rpgib-hol-emoji" maxlength="12" value="${escapeHtml(item.emoji || '🎉')}" title="${escapeHtml(t('ph_emoji'))}">
+                    <input type="text" class="text_pole flex1 rpgib-hol-name" maxlength="100" value="${escapeHtml(item.name || '')}">
+                    ${item.used ? `<span class="rpgib-hol-used">${escapeHtml(t('holUsed'))}</span>` : ''}
+                    <button type="button" class="menu_button rpgib-hol-pin" title="${escapeHtml(t('holPinTitle'))}"><i class="fa-solid fa-calendar-day"></i></button>
+                    <button type="button" class="menu_button rpgib-hol-del" title="${escapeHtml(t('remove'))}"><i class="fa-solid fa-trash"></i></button>
+                </div>
+                <input type="text" class="text_pole rpgib-hol-note" maxlength="140" value="${escapeHtml(item.note || '')}" placeholder="${escapeHtml(t('holNotePh'))}">
+            `;
+            const emojiIn = row.querySelector('.rpgib-hol-emoji');
+            const nameIn = row.querySelector('.rpgib-hol-name');
+            const noteIn = row.querySelector('.rpgib-hol-note');
+            const commit = () => {
+                const nm = String(nameIn.value || '').trim();
+                if (!nm) { nameIn.value = item.name; return; }
+                updatePoolHoliday(key, item.id, { emoji: emojiIn.value, name: nm, note: noteIn.value });
+            };
+            emojiIn.addEventListener('change', commit);
+            nameIn.addEventListener('change', commit);
+            noteIn.addEventListener('change', commit);
+            row.querySelector('.rpgib-hol-pin').addEventListener('click', () => {
+                const existing = row.querySelector('.rpgib-hol-pin-bar');
+                if (existing) { existing.remove(); return; }
+                const def = SEASON_DEFAULT_DATE[key] || { day: 15, month: 1 };
+                const bar = document.createElement('div');
+                bar.className = 'rpgib-hol-pin-bar';
+                bar.innerHTML = `
+                    <input type="number" class="text_pole rpgib-hol-day" min="1" max="31" value="${def.day}" title="${escapeHtml(t('holDayPh'))}">
+                    <select class="text_pole rpgib-hol-month"></select>
+                    <button type="button" class="menu_button rpgib-hol-pin-ok" title="${escapeHtml(t('save_lbl'))}"><i class="fa-solid fa-check"></i></button>
+                    <button type="button" class="menu_button rpgib-hol-pin-cancel" title="${escapeHtml(t('cancel_lbl'))}"><i class="fa-solid fa-xmark"></i></button>
+                `;
+                const dIn = bar.querySelector('.rpgib-hol-day');
+                const mSel = bar.querySelector('.rpgib-hol-month');
+                fillMonthSelect(mSel, def.month);
+                const confirmPin = () => {
+                    const day = parseInt(dIn.value, 10) || def.day;
+                    const month = parseInt(mSel.value, 10) || def.month;
+                    const moved = pinPoolHolidayToDate(key, item.id, { day, month });
+                    if (moved) {
+                        renderManualHolidayList();
+                        renderPoolHolidayList();
+                        updateContextInjection();
+                        window.toastr?.success?.(t('holPinDone').replace('{day}', String(moved.day)).replace('{month}', t('m' + moved.month)));
+                    }
+                };
+                bar.querySelector('.rpgib-hol-pin-ok').addEventListener('click', confirmPin);
+                bar.querySelector('.rpgib-hol-pin-cancel').addEventListener('click', () => bar.remove());
+                dIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmPin(); } });
+                row.appendChild(bar);
+                enhanceSelects(bar);
+                dIn.focus();
+                dIn.select();
+            });
+            row.querySelector('.rpgib-hol-del').addEventListener('click', () => {
+                removePoolHoliday(key, item.id);
+                renderPoolHolidayList();
+            });
+            seasonBody.appendChild(row);
+        });
+
+        const addRow = document.createElement('div');
+        addRow.className = 'rpgib-hol-add rpgib-hol-pool-add rpgib-hol-manual-grid';
+        addRow.innerHTML = `
+            <div class="rpgib-hol-meta-line">
+                <input type="text" class="text_pole rpgib-hol-emoji" maxlength="12" value="${emoji}" title="${escapeHtml(t('ph_emoji'))}">
+                <input type="text" class="text_pole flex1 rpgib-hol-name" maxlength="100" placeholder="${escapeHtml(t('holPoolAddPh'))}">
+                <button type="button" class="menu_button rpgib-hol-plus" title="${escapeHtml(t('holAddTitle'))}"><i class="fa-solid fa-plus"></i></button>
+            </div>
+            <input type="text" class="text_pole rpgib-hol-note" maxlength="140" placeholder="${escapeHtml(t('holNotePh'))}">
+        `;
+        const aEmoji = addRow.querySelector('.rpgib-hol-emoji');
+        const aName = addRow.querySelector('.rpgib-hol-name');
+        const aNote = addRow.querySelector('.rpgib-hol-note');
+        const doAdd = () => {
+            const nm = String(aName.value || '').trim();
+            if (!nm) return;
+            if (addPoolHoliday(key, { emoji: aEmoji.value, name: nm, note: aNote.value })) {
+                openSeasons.add(key);
+                aName.value = '';
+                aNote.value = '';
+                renderPoolHolidayList();
+            }
+        };
+        addRow.querySelector('.rpgib-hol-plus').addEventListener('click', doAdd);
+        aName.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+        aNote.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+        seasonBody.appendChild(addRow);
+        sec.appendChild(seasonBody);
+        body.appendChild(sec);
+    });
+}
+
+export function refreshHolidaysUI() {
+    if (!document.getElementById('rpgib-hol-enabled')) return;
+    const s = state.settings;
+    $('#rpgib-hol-enabled').prop('checked', !!s.holidaysEnabled);
+    syncHolidayBodyVisibility();
+    $('#rpgib-hol-chance').val(s.holidayChance ?? 7);
+    updateHolidayChanceLabel();
+    $('#rpgib-hol-cooldown').val(s.holidayCooldown ?? 6);
+    $('#rpgib-hol-quiet').val(s.holidayQuietBefore ?? 2);
+    $('#rpgib-hol-hint-before').prop('checked', s.holidayHintBefore !== false);
+    $('#rpgib-hol-scan-card').prop('checked', s.holidayScanCard !== false);
+    $('#rpgib-hol-scan-lore').prop('checked', s.holidayScanLore !== false);
+    $('#rpgib-hol-scan-scene').prop('checked', !!s.holidayScanScene);
+    const addMon = document.getElementById('rpgib-hol-add-month');
+    const prevMon = addMon && addMon.value ? Number(addMon.value) : 1;
+    fillMonthSelect(addMon, prevMon);
+    renderManualHolidayList();
+    renderPoolHolidayList();
+}
+
+function setupHolidaysUI() {
+    const s = state.settings;
+    const toggleHolHead = () => {
+        if (!state.settings.holidaysEnabled) return;
+        holBodyCollapsed = !holBodyCollapsed;
+        syncHolidayBodyVisibility();
+    };
+    $('#rpgib-hol-head').on('click', toggleHolHead).on('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleHolHead(); }
+    });
+    $('#rpgib-hol-enabled').prop('checked', !!s.holidaysEnabled).on('change', function () {
+        state.settings.holidaysEnabled = this.checked;
+        if (this.checked) holBodyCollapsed = false;
+        flushSave();
+        syncHolidayBodyVisibility();
+        updateContextInjection();
+        rerenderAll();
+    });
+    $('#rpgib-hol-chance').on('input', function () {
+        state.settings.holidayChance = Math.max(0, Math.min(20, parseInt(this.value, 10) || 0));
+        updateHolidayChanceLabel();
+    }).on('change', function () {
+        state.settings.holidayChance = Math.max(0, Math.min(20, parseInt(this.value, 10) || 0));
+        updateHolidayChanceLabel();
+        flushSave();
+    });
+    $('#rpgib-hol-cooldown').on('change', function () {
+        const v = Math.max(0, Math.min(30, parseInt(this.value, 10) || 0));
+        state.settings.holidayCooldown = v;
+        this.value = String(v);
+        flushSave();
+    });
+    $('#rpgib-hol-quiet').on('change', function () {
+        const v = Math.max(0, Math.min(7, parseInt(this.value, 10) || 0));
+        state.settings.holidayQuietBefore = v;
+        this.value = String(v);
+        flushSave();
+    });
+    $('#rpgib-hol-hint-before').on('change', function () {
+        state.settings.holidayHintBefore = this.checked;
+        flushSave();
+        updateContextInjection();
+    });
+    $('#rpgib-hol-scan-card').on('change', function () { state.settings.holidayScanCard = this.checked; flushSave(); });
+    $('#rpgib-hol-scan-lore').on('change', function () { state.settings.holidayScanLore = this.checked; flushSave(); });
+    $('#rpgib-hol-scan-scene').on('change', function () { state.settings.holidayScanScene = this.checked; flushSave(); });
+
+    const doAddManual = () => {
+        const emojiEl = document.getElementById('rpgib-hol-add-emoji');
+        const dayEl = document.getElementById('rpgib-hol-add-day');
+        const monEl = document.getElementById('rpgib-hol-add-month');
+        const nameEl = document.getElementById('rpgib-hol-add-name');
+        const noteEl = document.getElementById('rpgib-hol-add-note');
+        const nm = String(nameEl?.value || '').trim();
+        if (!nm) return;
+        const added = addManualHoliday({
+            emoji: emojiEl?.value || '🎉',
+            day: parseInt(dayEl?.value, 10) || 1,
+            month: parseInt(monEl?.value, 10) || 1,
+            name: nm,
+            note: noteEl?.value || '',
+        });
+        if (added) {
+            nameEl.value = '';
+            if (noteEl) noteEl.value = '';
+            renderManualHolidayList();
+            updateContextInjection();
+        }
+    };
+    $('#rpgib-hol-add-btn').on('click', doAddManual);
+    $('#rpgib-hol-add-name').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAddManual(); } });
+    $('#rpgib-hol-add-note').on('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAddManual(); } });
+
+    $('#rpgib-hol-basic').on('click', () => {
+        const added = addBasicHolidays(state.settings.language);
+        renderManualHolidayList();
+        updateContextInjection();
+        if (added > 0) window.toastr?.success?.(t('holBasicDone').replace('{n}', String(added)));
+        else window.toastr?.info?.(t('holBasicNone'));
+    });
+
+    $('#rpgib-hol-gen').on('click', async function () {
+        if (!apiKey()) { window.toastr?.warning?.(t('holErrNoKey')); return; }
+        const btn = this;
+        if (btn.disabled) return;
+        const icon = btn.querySelector('i');
+        const label = btn.querySelector('span');
+        const prevIcon = icon ? icon.className : '';
+        btn.disabled = true;
+        if (icon) icon.className = 'fa-solid fa-spinner fa-spin';
+        if (label) label.textContent = t('holGenBusy');
+        try {
+            const res = await generateWorldHolidays();
+            const mNow = getHolidayMeta();
+            SEASONS.forEach(k => { if (mNow.pool[k].length) openSeasons.add(k); });
+            renderPoolHolidayList();
+            const wrap = document.getElementById('rpgib-hol-pool-wrap');
+            if (wrap) wrap.open = true;
+            window.toastr?.success?.(t('holGenDone').replace('{n}', String(res.added)).replace('{total}', String(res.total)));
+        } catch (e) {
+            console.error('[RPG Scene Card] holiday generation failed:', e);
+            window.toastr?.error?.(t('holErrGen').replace('{err}', explainError(e)));
+        } finally {
+            btn.disabled = false;
+            if (icon) icon.className = prevIcon;
+            if (label) label.textContent = t('holGenBtn');
+        }
+    });
+
+    refreshHolidaysUI();
 }

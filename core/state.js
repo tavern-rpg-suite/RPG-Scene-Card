@@ -61,6 +61,24 @@ export function sanitizeRealPlace(p) {
     };
 }
 
+function clampInt(val, min, max, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+export function sanitizeHolidaySettings(s) {
+    if (!s || typeof s !== 'object') return;
+    s.holidaysEnabled = !!s.holidaysEnabled;
+    s.holidayChance = clampInt(s.holidayChance, 0, 20, 7);
+    s.holidayCooldown = clampInt(s.holidayCooldown, 0, 30, 6);
+    s.holidayQuietBefore = clampInt(s.holidayQuietBefore, 0, 7, 2);
+    s.holidayHintBefore = s.holidayHintBefore !== false;
+    s.holidayScanCard = s.holidayScanCard !== false;
+    s.holidayScanLore = s.holidayScanLore !== false;
+    s.holidayScanScene = !!s.holidayScanScene;
+}
+
 export function saveSettings() {
     extension_settings[MODULE_NAME] = state.settings;
     saveSettingsDebounced();
@@ -88,6 +106,7 @@ export function loadSettings() {
     state.settings.dynamicPrompt = true;   // the switch is gone; a stale saved false would be unfixable
     state.settings.customFields = sanitizeCustomFields(state.settings.customFields);
     state.settings.realPlace = sanitizeRealPlace(state.settings.realPlace);
+    sanitizeHolidaySettings(state.settings);
     seedExampleFields();
 }
 

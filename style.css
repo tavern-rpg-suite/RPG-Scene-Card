@@ -430,10 +430,347 @@
     .rpgib-box .rpgib-editbtn,
     .rpgib-box .rpgib-regenbtn,
     .rpgib-box .rpgib-backbtn,
-    .rpgib-box .rpgib-foldbtn {
+    .rpgib-box .rpgib-foldbtn,
+    .rpgib-hol-chev {
         transition: none !important;
     }
 }
 
 /* a card opening or folding by hand */
 .rpgib-box.rpgib-gliding { overflow: hidden; }
+
+/* ---- Holidays & special dates (1.7.0) ---- */
+.rpgib-holiday {
+    color: var(--SmartThemeQuoteColor, #e2b857);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.rpgib-holiday-note {
+    font-weight: 400;
+    opacity: 0.88;
+    font-size: 0.94em;
+}
+.rpgib-hol-body {
+    margin-top: 8px;
+}
+.rpgib-hol-head-toggle {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+.rpgib-hol-head-toggle:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 65%, transparent);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+.rpgib-hol-chev {
+    font-size: 0.8em;
+    opacity: 0.72;
+    transition: transform 180ms ease;
+    flex-shrink: 0;
+}
+.rpgib-hol-head-toggle[aria-expanded="true"] .rpgib-hol-chev,
+details[open] > summary .rpgib-hol-chev {
+    transform: rotate(180deg);
+}
+.rpgib-hol-sum-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.rpgib-hol-chance-wrap {
+    margin: 10px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.rpgib-hol-chance-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.9em;
+}
+.rpgib-hol-chance-head span {
+    font-weight: 600;
+    white-space: nowrap;
+}
+.rpgib-hol-chance-wrap input[type="range"] {
+    width: 100%;
+}
+.rpgib-hol-nums {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: end;
+}
+.rpgib-hol-num {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.88em;
+    opacity: 0.92;
+}
+.rpgib-hol-num input {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 !important;
+}
+.rpgib-hol-subhead {
+    margin: 12px 0 6px;
+    font-size: 0.88em;
+    font-weight: 600;
+    opacity: 0.9;
+}
+.rpgib-hol-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.rpgib-hol-actions .menu_button {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    justify-content: center;
+    text-align: center;
+}
+.rpgib-hol-list {
+    display: block;
+    max-height: 330px;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-bottom: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 45%, transparent) transparent;
+}
+.rpgib-hol-list .rpgib-hol-row {
+    margin-bottom: 6px;
+}
+.rpgib-hol-list .rpgib-hol-row:last-child {
+    margin-bottom: 0;
+}
+.rpgib-hol-list::-webkit-scrollbar { width: 5px; }
+.rpgib-hol-list::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 45%, transparent);
+}
+.rpgib-hol-row,
+.rpgib-hol-add {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    flex-shrink: 0;
+}
+.rpgib-hol-manual-grid {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.rpgib-hol-add.rpgib-hol-manual-grid {
+    margin-top: 8px;
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 35%, transparent);
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 5%, transparent);
+}
+.rpgib-hol-meta-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+.rpgib-hol-name-full,
+.rpgib-hol-note {
+    width: 100%;
+    box-sizing: border-box;
+}
+.rpgib-hol-note {
+    font-size: 0.82em !important;
+    opacity: 0.9;
+}
+.rpgib-hol-pool-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 5px 6px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.rpgib-hol-pool-card.is-used { opacity: 0.65; }
+.rpgib-hol-row .text_pole,
+.rpgib-hol-add .text_pole {
+    margin: 0 !important;
+    padding: 4px 6px !important;
+    font-size: 0.86em;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.rpgib-hol-emoji {
+    width: 38px !important;
+    flex: 0 0 38px;
+    text-align: center;
+}
+.rpgib-hol-day {
+    width: 50px !important;
+    flex: 0 0 50px;
+    text-align: center;
+}
+.rpgib-hol-month,
+.rpgib-hol-meta-line .rpgib-pick,
+.rpgib-hol-pin-bar .rpgib-pick {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 72px;
+}
+.rpgib-hol-meta-line .rpgib-pick-btn,
+.rpgib-hol-pin-bar .rpgib-pick-btn {
+    padding: 4px 24px 4px 8px;
+    font-size: 0.85em;
+}
+.rpgib-hol-del,
+.rpgib-hol-plus,
+.rpgib-hol-pin,
+.rpgib-hol-pin-ok,
+.rpgib-hol-pin-cancel {
+    flex: 0 0 30px;
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.rpgib-hol-pin-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding-top: 5px;
+    margin-top: 2px;
+    border-top: 1px dashed color-mix(in srgb, currentColor 18%, transparent);
+}
+.rpgib-hol-pin-ok {
+    color: var(--SmartThemeQuoteColor, #7bd88f);
+}
+.rpgib-hol-empty {
+    margin: 2px 0 4px;
+    opacity: 0.78;
+}
+.rpgib-hol-fold {
+    margin-top: 10px;
+    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    border-radius: 10px;
+    padding: 6px 8px;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.rpgib-hol-fold > summary {
+    cursor: pointer;
+    font-size: 0.9em;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    list-style: none;
+    user-select: none;
+    border-radius: 6px;
+    padding: 1px 2px;
+}
+.rpgib-hol-fold > summary:hover {
+    background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.rpgib-hol-fold > summary::-webkit-details-marker { display: none; }
+.rpgib-hol-fold-body {
+    margin-top: 8px;
+}
+.rpgib-hol-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.78em;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--SmartThemeQuoteColor, #6ea8ff) 38%, transparent);
+}
+.rpgib-hol-pool-body {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.rpgib-hol-pool-top {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.rpgib-hol-reset-used {
+    margin: 0;
+    padding: 3px 9px;
+    font-size: 0.8em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.rpgib-hol-season {
+    padding: 5px 6px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    background: color-mix(in srgb, currentColor 2.5%, transparent);
+}
+.rpgib-hol-season > summary {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    border-radius: 5px;
+    padding: 1px 2px;
+}
+.rpgib-hol-season > summary:hover {
+    background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.rpgib-hol-season > summary::-webkit-details-marker { display: none; }
+.rpgib-hol-season-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 6px;
+}
+.rpgib-hol-season-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85em;
+    font-weight: 600;
+    opacity: 0.94;
+}
+.rpgib-hol-pool-row.is-used { opacity: 0.65; }
+.rpgib-hol-used {
+    font-size: 0.74em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    opacity: 0.85;
+    flex-shrink: 0;
+}
+.rpgib-hol-pool-add { margin-top: 2px; }
+@media (max-width: 480px) {
+    .rpgib-hol-nums { grid-template-columns: 1fr; }
+    .rpgib-hol-row,
+    .rpgib-hol-add { flex-wrap: wrap; }
+    .rpgib-hol-row .rpgib-hol-name,
+    .rpgib-hol-add #rpgib-hol-add-name { flex: 1 1 140px; }
+}

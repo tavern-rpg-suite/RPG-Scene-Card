@@ -6,7 +6,7 @@ import { realWeatherLine } from './core/api.js';
 import { syncWeather, realInjectionText, updateContextInjection, installBridge } from './core/bridge.js';
 import { setCardActions, removeBox, renderInfoBox, syncMenuButtons, tidySoon, rerenderAll } from './ui/renderer.js';
 import { stopCard, processMessage, wantsPre, makePreCard } from './features/processor.js';
-import { setupUI } from './ui/settings.js';
+import { setupUI, refreshHolidaysUI } from './ui/settings.js';
 import './suite-core.js';   // the suite's shared core: one seal for the floating buttons, the request queue, one "when and where"
 
 installBridge();
@@ -25,6 +25,7 @@ jQuery(() => {
             updateContextInjection();
             syncWeather();
             syncMenuButtons();
+            refreshHolidaysUI();
         });
         // Real mode: the time (and, when due, the weather) is refreshed right before
         // every reply is generated, so he never answers with a stale clock. The tavern

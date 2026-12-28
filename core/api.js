@@ -5,6 +5,7 @@ import { macros, mapMovedRoom, openingContext } from './utils.js';
 import { t } from '../locales/i18n.js';
 import { weatherText, getWeather, getWeatherAt, cachedWeather, nowParts } from '../features/realtime.js';
 import { rollMidnight } from '../features/midnight.js';
+import { resolveHolidayForCard } from '../features/holidays.js';
 
 function waitMs(ms, signal) {
     return new Promise((resolve) => {
@@ -313,5 +314,6 @@ export async function buildCardData(historyText, prev, signal, own, lastCard) {
         // standing still, the date moves on by one day (see midnight.js)
         try { if (data && typeof data === 'object') rollMidnight(lastCard, data); } catch (e) { console.warn('[RPG Scene Card] midnight', e); }
     }
+    try { if (data && typeof data === 'object') await resolveHolidayForCard(data, lastCard, signal); } catch (e) { console.warn('[RPG Scene Card] holidays', e); }
     return data;
 }

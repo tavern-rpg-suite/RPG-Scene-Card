@@ -10,7 +10,7 @@
 
 A compact **scene card** shown at the **top of every character message**: date and weather, time span, location, present NPCs, and optional story trackers. It runs on a **separate secondary model**, so it never crowds your main roleplay model's context.
 
-**Version 1.6.0**
+**Version 1.7.0**
 
 ---
 
@@ -19,6 +19,7 @@ A compact **scene card** shown at the **top of every character message**: date a
 - 🗞️ **At-a-glance scene header** on each reply, in a clean paper style.
 - 🧠 **Secondary model** — its own OpenAI-compatible URL / key / model / temperature, independent of your main model.
 - 🎚️ **Toggle every field**: 🗓️ date & weather · ⏳ time (start → end) · 📍 location · 👥 present characters.
+- 🎉 **Holidays & special dates** — per-chat manual dates & birthdays (100% trigger, optional all-day anticipation hint the day before) plus a smart seasonal dice roll with cooldown, quiet window, and world-tailored seasonal pool (0 extra tokens on quiet days).
 - 👤 **Character read-outs** — each present NPC gets an emoji, name, a short visible physical state and one behaviour cue (never you, the player).
 - ⏳ **Continuity guard & midnight rollover** — keeps the date, weather and location steady from message to message; normally only the time nudges forward, unless the scene clearly changes day, place or weather. When a scene crosses midnight, the date and weekday automatically roll forward by one day.
 - 💉 **Optional injection & timing** — inject the card at the top of the prompt or **Insert in chat** at an adjustable depth. Choose **After the reply** or **Before the reply** (builds the card from your message so the bot answers already knowing the date, time and place).
@@ -133,12 +134,50 @@ Off by default — tick **Show weather over the chat** to turn the card's weathe
 
 ---
 
+## 🎉 Holidays & Special Dates
+
+![Holidays and special dates settings and card preview](screenshots/en/05-holidays.png)
+
+Off by default — turn on **Enable holidays** so characters celebrate birthdays, anniversaries, and world-fitting occasions without flooding every other day with festivals.
+
+### How to set it up
+
+1. **Dice, cooldown & anticipation (`1`)**:
+   - **Enable holidays** — master toggle for this feature.
+   - **Random chance per day** (`0%–20%`, default `7%`, roughly 1–2 events per in-game month; `0%` disables random holidays while keeping your manual dates).
+   - **Cooldown after a holiday (days)** (default `6`) — minimum quiet gap before another random holiday can roll.
+   - **Block dice before manual date (days)** (default `2`) — keeps random events from stealing the spotlight right before a planned date or birthday.
+   - **Hint the main model the whole day before a manual holiday** — quietly adds a one-line note to `[Scene Card]` on the eve of a manual date (`Tomorrow's holiday: ...`) so characters can prepare or bring it up naturally.
+2. **Generate world-fitting holidays (`2`)**:
+   - Choose what to scan **only** when generating the pool: **Character card** (up to 5,000 chars), **Lorebook / World Info** (up to 5,000 chars), and/or **Scenario & chat opening**.
+   - **Generate for this world** — runs one request to fill the chat's **seasonal pool** (`Winter`, `Spring`, `Summer`, `Autumn`) with 2–3 grounded, era-appropriate occasions per season — each with a concrete **tradition note** (4–8 words on what people actually do, eat, gift, or attend, avoiding vague fantasy poetry).
+   - **Add basics** — adds 6 classic calendar dates (`01/01`, `14/02`, `01/05`, `21/06`, `31/10`, `25/12`) without duplicating dates already in your list.
+3. **This chat's dates & birthdays (`3`)**:
+   - Stored per chat in metadata so cyberpunk festivals never leak into a historical or fantasy story.
+   - Add any custom date with **emoji + day + month + name + optional tradition note** (`+`), edit fields inline, or delete entries anytime.
+   - Expand **Seasonal pool for dice (this chat)** at the bottom to view, add, edit, delete, **Reset used**, or **Clear pool** in one click — or press the **📅** icon on any pool card to assign an exact day and month and move it straight into your fixed dates above.
+4. **How it appears in chat (`4`)**:
+   - Holidays appear right at the end of the date row with their tradition note (`🗓️ Sunday, December 25, 1890 | ❄️ Light snow, -4°C | 🎄 Christmas (gift exchange and mulled wine by the fire)`) and are passed in full to `[Scene Card]` injection and `window.RPG.scene`. Folded older cards keep only the short name so they stay single-line.
+   - Click `✎` on any card to edit or clear the **🎉 Holiday** field manually.
+
+### Smart priority order (zero bloat on quiet days)
+
+1. **Manual date matches today** → triggers **100%**, dice are skipped.
+2. **Same day / swipe / regenerate** → reuses the locked decision for that date (never re-rolls).
+3. **Inside the quiet window before a manual date** → dice are blocked.
+4. **Inside the cooldown window after the last holiday** → dice are blocked.
+5. **New day, all clear** → rolls once: on a hit, picks an unused occasion strictly from the **current season** in the pool (**0 API calls**). Only if that season's pool is empty does it make one tiny micro-call to invent a 2–4 word occasion matching the season and tone.
+
+> **Tip:** Core Scene Card prompts are untouched. Even non-standard fantasy calendars (`Day 14`) work with the cooldown/dice logic — the season falls back to the card's weather hints (snow/frost → winter, blossom → spring, heat → summer, fog/leaves → autumn).
+
+---
+
 ## 🔗 Works With the Suite
 
 - **RPG Diary** — tracks the card's day number to trigger daily entries or summaries.
 - **RPG Map & Locations Engine** — shares room names with the Scene Card and reads its location, clock, and present characters.
 - **RPG Living Scene** — reads who is present from the card.
-- **Other compatible extensions** — read scene state read-only through `window.RPG.scene` (date, time, weather, location, day, characters).
+- **Other compatible extensions** — read scene state read-only through `window.RPG.scene` (date, time, weather, holiday, location, day, characters).
 
 ---
 
@@ -163,10 +202,10 @@ Copy the `RPG Scene Card` folder into `SillyTavern/data/<user>/extensions/`, rel
 ```text
 RPG Scene Card/
 ├── index.js          # entry point & SillyTavern events
-├── manifest.json     # extension metadata (v1.6.0)
+├── manifest.json     # extension metadata (v1.7.0)
 ├── style.css         # card, drawer, custom controls & animations
 ├── core/             # constants, state, utils, API client, suite bridge
-├── features/         # message processor, midnight rollover, realtime & weather
+├── features/         # message processor, midnight rollover, holidays, realtime & weather
 ├── ui/               # card renderer, settings panel, custom dropdowns
 ├── locales/          # i18n loader, en.js, ru.js
 └── screenshots/      # numbered EN/RU guide screenshots
