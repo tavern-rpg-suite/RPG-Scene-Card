@@ -31,6 +31,16 @@ A compact **scene card** shown at the **top of every character message**: date a
 - 💾 Cached per message and restored on reload.
 
 ---
+### 💡 Tested Models
+
+| Role | Model |
+| :--- | :--- |
+| **Extension (cloud)** | `gemma-4-31B-it` |
+| **Extension (local)** | `Gemma-4-26B-A4B-StyleTune-V2.Q4_K_S` |
+| **Main roleplay / story** | `Gemini 3.1 Pro`, `Gemini Hydrogen`, `GLM 5.2` |
+
+---
+
 ## ⚡ Quick Start (5 steps)
 
 ![Quick start and API setup](screenshots/en/01-setup-api.png)
@@ -40,15 +50,6 @@ A compact **scene card** shown at the **top of every character message**: date a
 3. Fill in your **secondary API connection** (`3`): OpenAI-compatible **URL** (usually ending in `/v1`), **API Key**, and **Model** (default `google/gemma-4-31b-it`). If you leave the key empty, the extension can borrow one from another installed Tavern RPG Suite module.
 4. Adjust **Temperature** (`4`) — lower values (`0.2–0.5`) keep facts steady; default `0.8` gives natural descriptions.
 5. Open a chat and send a message — a card appears at the top of each reply. (Older replies without a card get a **Make the Scene Card** button inside their message menu.)
-
----
-### 💡 Tested Models
-
-| Role | Model |
-| :--- | :--- |
-| **Extension (cloud)** | `gemma-4-31B-it` |
-| **Extension (local)** | `Gemma-4-26B-A4B-StyleTune-V2.Q4_K_S` |
-| **Main roleplay / story** | `Gemini 3.1 Pro`, `Gemini Hydrogen`, `GLM 5.2` |
 
 ---
 ## 🃏 Scene Card in Chat
